@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { EyeOff, Globe, Send, Trash2 } from "lucide-react";
+import { EyeOff, Globe, RotateCcw, Send, Trash2 } from "lucide-react";
 import { Bouton } from "@/components/ui/bouton";
 import { auClicConfirme } from "@/components/ui/confirmer";
 import type { BoiteEnvoi } from "@/lib/mail";
@@ -11,9 +11,11 @@ import {
   depublierAction,
   publierEtEnvoyerAction,
   publierSansEnvoyerAction,
+  relancerEnvoiAction,
   supprimerNewsletterAction,
 } from "../actions";
 import type { Lot } from "../repartition";
+import { lirePrecis } from "../schema";
 
 export interface BoiteProposee {
   boite: BoiteEnvoi;
@@ -24,6 +26,8 @@ export interface BoiteProposee {
   plafond: number;
   dejaUtilise: number;
   partageAvec: BoiteEnvoi | null;
+  /** Compte bloqué par son fournisseur : heure de reprise (ISO). */
+  pauseJusqua: string | null;
 }
 
 interface Apercu {
@@ -31,8 +35,15 @@ interface Apercu {
   lots: Lot[];
   jours: number;
   doublons: BoiteEnvoi[];
+  introuvables: string[];
   erreur?: string;
 }
+
+const heureCourte = new Intl.DateTimeFormat("fr-FR", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Africa/Dakar",
+});
 
 const jourCourt = new Intl.DateTimeFormat("fr-FR", {
   weekday: "short",
@@ -97,6 +108,7 @@ export function PublicationNewsletter({
   categories,
   statuts,
   boites,
+  mode = "publication",
 }: {
   id: string;
   titre: string;
@@ -105,28 +117,49 @@ export function PublicationNewsletter({
   categories: { id: string; libelle: string; effectif: number }[];
   statuts: { valeur: string; libelle: string }[];
   boites: BoiteProposee[];
+  /**
+   * `relance` (28 novembre 2026) : après un envoi, pour le reprendre vers un
+   * nouveau ciblage ou une liste précise, sans réécrire à ceux qui l'ont reçue.
+   */
+  mode?: "publication" | "relance";
 }) {
+  const relance = mode === "relance";
   const router = useRouter();
   const [categoryIds, setCategoryIds] = useState<string[]>([]);
   const [choixStatuts, setChoixStatuts] = useState<string[]>(statuts.map((s) => s.valeur));
   // Par défaut : les boîtes à compte propre, hors transactionnelle — celle des
   // codes du BackOffice, qu'une newsletter ne doit pas assécher.
+  // Un compte en pause n'est pas proposé par défaut : ses messages attendraient
+  // la fin du blocage.
   const [choixBoites, setChoixBoites] = useState<BoiteEnvoi[]>(
-    boites.filter((b) => b.boite !== "transactionnel" && !b.partageAvec).map((b) => b.boite),
+    boites
+      .filter((b) => b.boite !== "transactionnel" && !b.partageAvec && !b.pauseJusqua)
+      .map((b) => b.boite),
   );
+  const [exclureDejaServis, setExclureDejaServis] = useState(relance);
+  const [precisTexte, setPrecisTexte] = useState("");
   const [apercu, setApercu] = useState<Apercu | null>(null);
   const [message, setMessage] = useState<{ texte: string; erreur: boolean } | null>(null);
   const [enCours, startTransition] = useTransition();
   const [calcul, startCalcul] = useTransition();
 
+  const precis = useMemo(() => lirePrecis(precisTexte), [precisTexte]);
   const ciblage = useMemo(
-    () => ({ categoryIds, statuts: choixStatuts, boites: choixBoites }),
-    [categoryIds, choixStatuts, choixBoites],
+    () => ({
+      categoryIds,
+      // Avec une liste précise, les statuts ne filtrent plus rien ; le schéma
+      // en exige un, d'où ce repli.
+      statuts: precis.length && choixStatuts.length === 0 ? ["CONFIRMED"] : choixStatuts,
+      boites: choixBoites,
+      exclureDejaServis,
+      precis,
+    }),
+    [categoryIds, choixStatuts, choixBoites, exclureDejaServis, precis],
   );
   const libelles = Object.fromEntries(boites.map((b) => [b.boite, b.libelle]));
 
   useEffect(() => {
-    if (choixStatuts.length === 0 || choixBoites.length === 0) {
+    if ((choixStatuts.length === 0 && precis.length === 0) || choixBoites.length === 0) {
       setApercu(null);
       return;
     }
@@ -138,12 +171,19 @@ export function PublicationNewsletter({
         setApercu(
           "destinataires" in resultat
             ? resultat
-            : { destinataires: 0, lots: [], jours: 0, doublons: [], erreur: resultat.erreur },
+            : {
+                destinataires: 0,
+                lots: [],
+                jours: 0,
+                doublons: [],
+                introuvables: [],
+                erreur: resultat.erreur,
+              },
         );
       });
     }, 300);
     return () => clearTimeout(minuterie);
-  }, [id, ciblage, choixStatuts.length, choixBoites.length]);
+  }, [id, ciblage, choixStatuts.length, choixBoites.length, precis.length]);
 
   function basculer<T>(liste: T[], valeur: T, coche: boolean): T[] {
     return coche ? [...liste, valeur] : liste.filter((v) => v !== valeur);
@@ -157,7 +197,7 @@ export function PublicationNewsletter({
     !apercu ||
     Boolean(apercu.erreur) ||
     nombre === 0 ||
-    choixStatuts.length === 0 ||
+    (choixStatuts.length === 0 && precis.length === 0) ||
     choixBoites.length === 0;
 
   function lancer(action: () => Promise<{ erreur?: string; avis?: string }>) {
@@ -176,7 +216,10 @@ export function PublicationNewsletter({
     });
   }
 
-  const libelleEnvoi = `${publiee ? "Envoyer" : "Publier et envoyer"} à ${nombre} participant${nombre > 1 ? "s" : ""}`;
+  const pluriel = nombre > 1 ? "s" : "";
+  const libelleEnvoi = relance
+    ? `Relancer vers ${nombre} participant${pluriel}`
+    : `${publiee ? "Envoyer" : "Publier et envoyer"} à ${nombre} participant${pluriel}`;
   const etalement =
     apercu && apercu.jours > 1
       ? ` L'envoi s'étalera sur ${apercu.jours} jours pour tenir les quotas des boîtes.`
@@ -187,12 +230,16 @@ export function PublicationNewsletter({
       <div className="border-border bg-surface flex flex-col gap-4 rounded-xl border p-6">
         <div>
           <h3 className="mb-1 text-lg">
-            {publiee ? "Envoyer aux participants" : "Publier et envoyer"}
+            {relance
+              ? "Relancer l'envoi"
+              : publiee
+                ? "Envoyer aux participants"
+                : "Publier et envoyer"}
           </h3>
           <p className="text-text-2 text-sm">
-            La newsletter est mise en ligne sur le portail, et un courriel l&apos;annonce aux
-            participants visés, avec le lien de téléchargement du fichier. L&apos;envoi ne se fait
-            qu&apos;une fois.
+            {relance
+              ? "Reprend l'envoi vers les participants choisis ci-dessous. Si l'envoi précédent est encore en cours, il est d'abord arrêté : personne ne reçoit le courriel deux fois par deux files."
+              : "La newsletter est mise en ligne sur le portail, et un courriel l'annonce aux participants visés, avec le lien de téléchargement du fichier."}
           </p>
         </div>
 
@@ -202,7 +249,46 @@ export function PublicationNewsletter({
           </p>
         )}
 
-        <fieldset className="flex flex-col gap-2">
+        {relance && (
+          <label className="text-text flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-4"
+              checked={exclureDejaServis}
+              onChange={(e) => setExclureDejaServis(e.target.checked)}
+            />
+            <span>
+              Exclure ceux qui l&apos;ont déjà reçue
+              <span className="text-text-3 block text-xs">
+                D&apos;après le journal d&apos;envoi : un message parti n&apos;est pas renvoyé.
+              </span>
+            </span>
+          </label>
+        )}
+
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`precis-${mode}`} className="text-heading text-sm font-semibold">
+            Destinataires précis (facultatif)
+          </label>
+          <textarea
+            id={`precis-${mode}`}
+            rows={3}
+            value={precisTexte}
+            onChange={(e) => setPrecisTexte(e.target.value)}
+            placeholder={"aminata.sow@exemple.sn\nFID26-7K3M2P"}
+            className="border-border bg-surface text-text w-full rounded-lg border px-3 py-2.5 font-mono text-sm"
+          />
+          <span className="text-text-3 text-xs">
+            Adresses e-mail ou identifiants, un par ligne. Renseignée, cette liste remplace les
+            catégories et les statuts ci-dessous.
+            {precis.length > 0 && ` ${precis.length} saisi(s).`}
+          </span>
+        </div>
+
+        <fieldset
+          className={`flex flex-col gap-2 ${precis.length ? "opacity-50" : ""}`}
+          disabled={precis.length > 0}
+        >
           <legend className="text-heading mb-1 text-sm font-semibold">
             Catégories de participants
           </legend>
@@ -225,7 +311,10 @@ export function PublicationNewsletter({
           </div>
         </fieldset>
 
-        <fieldset className="flex flex-col gap-2">
+        <fieldset
+          className={`flex flex-col gap-2 ${precis.length ? "opacity-50" : ""}`}
+          disabled={precis.length > 0}
+        >
           <legend className="text-heading mb-1 text-sm font-semibold">Statuts</legend>
           <div className="flex flex-wrap gap-x-4 gap-y-2">
             {statuts.map((statut) => (
@@ -270,6 +359,13 @@ export function PublicationNewsletter({
                     {boite.partageAvec &&
                       ` · même compte que « ${libelles[boite.partageAvec]} » : pas de capacité en plus`}
                   </span>
+                  {boite.pauseJusqua && (
+                    <span className="text-danger-text block text-xs font-semibold">
+                      Bloquée par le fournisseur jusqu&apos;à{" "}
+                      {heureCourte.format(new Date(boite.pauseJusqua))} : ses messages attendront la
+                      reprise.
+                    </span>
+                  )}
                 </span>
               </label>
             ))}
@@ -286,6 +382,11 @@ export function PublicationNewsletter({
                 {apercu.destinataires > 1 ? "s" : ""} visé{apercu.destinataires > 1 ? "s" : ""}.
                 {etalement}
               </p>
+              {apercu.introuvables.length > 0 && (
+                <p className="text-warn-text text-xs">
+                  Aucun participant pour : {apercu.introuvables.join(", ")}.
+                </p>
+              )}
               {apercu.doublons.length > 0 && (
                 <p className="text-warn-text text-xs">
                   {apercu.doublons.map((b) => libelles[b]).join(", ")} : même compte qu&apos;une
@@ -300,22 +401,27 @@ export function PublicationNewsletter({
         <div className="flex flex-wrap gap-3">
           <Bouton
             ton="principal"
-            icone={Send}
+            icone={relance ? RotateCcw : Send}
             disabled={bloque}
             onClick={auClicConfirme(
               {
-                titre: `${publiee ? "Envoyer" : "Publier et envoyer"} « ${titre} » ?`,
-                texte: `Le courriel d'annonce partira vers ${nombre} participant(s).${etalement} Les messages partis ne se rappellent pas, et un second envoi ne sera pas possible.`,
-                confirmer: publiee ? "Envoyer" : "Publier et envoyer",
+                titre: relance
+                  ? `Relancer « ${titre} » ?`
+                  : `${publiee ? "Envoyer" : "Publier et envoyer"} « ${titre} » ?`,
+                texte: `Le courriel d'annonce partira vers ${nombre} participant(s).${etalement} Les messages partis ne se rappellent pas.`,
+                confirmer: relance ? "Relancer" : publiee ? "Envoyer" : "Publier et envoyer",
                 ton: "neutre",
               },
-              () => lancer(() => publierEtEnvoyerAction(id, ciblage)),
+              () =>
+                lancer(() =>
+                  relance ? relancerEnvoiAction(id, ciblage) : publierEtEnvoyerAction(id, ciblage),
+                ),
             )}
           >
             {enCours ? "Envoi…" : libelleEnvoi}
           </Bouton>
 
-          {!publiee ? (
+          {relance ? null : !publiee ? (
             <Bouton
               ton="discret"
               icone={Globe}
@@ -363,40 +469,42 @@ export function PublicationNewsletter({
         )}
       </div>
 
-      <div className="border-border bg-surface rounded-xl border p-6">
-        <h3 className="mb-1 text-lg">Supprimer</h3>
-        <p className="text-text-2 mb-3 text-sm">
-          Possible tant que la newsletter n&apos;a pas été envoyée. Son fichier est supprimé avec
-          elle.
-        </p>
-        <Bouton
-          ton="danger"
-          taille="petit"
-          icone={Trash2}
-          disabled={enCours}
-          onClick={auClicConfirme(
-            {
-              titre: `Supprimer « ${titre} » ?`,
-              texte: "La newsletter et son fichier sont supprimés définitivement.",
-              confirmer: "Supprimer",
-              ton: "danger",
-            },
-            () =>
-              startTransition(async () => {
-                const resultat = await supprimerNewsletterAction(id, {}).catch(() => ({
-                  erreur: "Le serveur n'a pas répondu.",
-                }));
-                if (resultat.erreur) {
-                  setMessage({ texte: resultat.erreur, erreur: true });
-                  return;
-                }
-                router.push("/admin/newsletters");
-              }),
-          )}
-        >
-          Supprimer cette newsletter
-        </Bouton>
-      </div>
+      {!relance && (
+        <div className="border-border bg-surface rounded-xl border p-6">
+          <h3 className="mb-1 text-lg">Supprimer</h3>
+          <p className="text-text-2 mb-3 text-sm">
+            Possible tant que la newsletter n&apos;a pas été envoyée. Son fichier est supprimé avec
+            elle.
+          </p>
+          <Bouton
+            ton="danger"
+            taille="petit"
+            icone={Trash2}
+            disabled={enCours}
+            onClick={auClicConfirme(
+              {
+                titre: `Supprimer « ${titre} » ?`,
+                texte: "La newsletter et son fichier sont supprimés définitivement.",
+                confirmer: "Supprimer",
+                ton: "danger",
+              },
+              () =>
+                startTransition(async () => {
+                  const resultat = await supprimerNewsletterAction(id, {}).catch(() => ({
+                    erreur: "Le serveur n'a pas répondu.",
+                  }));
+                  if (resultat.erreur) {
+                    setMessage({ texte: resultat.erreur, erreur: true });
+                    return;
+                  }
+                  router.push("/admin/newsletters");
+                }),
+            )}
+          >
+            Supprimer cette newsletter
+          </Bouton>
+        </div>
+      )}
     </div>
   );
 }

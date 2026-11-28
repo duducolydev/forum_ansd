@@ -1,12 +1,12 @@
 import { lireLangue, type Langue } from "@/lib/langue";
 import { ENVOIS_PAR_MINUTE, momentEnvoi } from "@/lib/cadence-envoi";
-import { estRefusQuota, type BoiteEnvoi } from "@/lib/mail";
+import { compteBoite, estRefusQuota, type BoiteEnvoi } from "@/lib/mail";
 import { jobQueue } from "@/lib/queue";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import type { Actor } from "@/modules/participants/service";
 import { bulkWhere, sendTemplatedEmail, type BulkFilter } from "./service";
-import { BOITE_PAR_MODELE } from "./boites";
+import { BOITE_PAR_MODELE, boitePourModele } from "./boites";
 
 export interface NotificationJobPayload {
   editionId: string;
@@ -32,57 +32,133 @@ export interface NotificationJobPayload {
    * aucun appelant ne le renseigne.
    */
   reports?: number;
+  /**
+   * Envoi d'une newsletter et sa génération (28 novembre 2026) : le worker
+   * abandonne le message si l'envoi a été arrêté ou relancé depuis
+   * (`newsletters/envoi.ts`).
+   */
+  newsletter?: { id: string; generation: number };
 }
 
-/** Au-delà, on cesse de reporter : quatre reports de six heures couvrent la
- * fenêtre glissante de vingt-quatre heures d'un quota journalier Gmail. */
-const REPORTS_MAX = 4;
+/** Au-delà, on cesse de reporter : les pauses doublent à chaque refus. */
+const REPORTS_MAX = 5;
 
 /**
- * Délai avant nouvelle tentative, selon la nature du refus.
+ * Pause d'un compte après un refus de son fournisseur.
  *
  * Un quota journalier ne se libère qu'au fil de la fenêtre glissante : six
- * heures. Un bridage temporaire (`4.7.0`) retombe en quelques minutes.
+ * heures. Un bridage temporaire (`4.7.0`, « too many login attempts ») retombe
+ * plus vite — quinze minutes —, mais **double** à chaque nouveau refus : Google
+ * prolonge le blocage tant qu'on insiste.
  */
-function delaiReport(error: unknown): number {
+export function dureePause(error: unknown, niveau: number): number {
   const message = error instanceof Error ? error.message : String(error);
   const journalier = /\b5\.4\.5\b/.test(message) || /daily (user )?sending limit/i.test(message);
-  return journalier ? 6 * 3600_000 : 15 * 60_000;
+  if (journalier) return 6 * 3600_000;
+  return Math.min(15 * 60_000 * 2 ** niveau, 6 * 3600_000);
 }
 
 /**
- * Remet en file un envoi refusé faute de quota, plus tard.
+ * Disjoncteur par compte d'envoi (28 novembre 2026).
  *
- * ## Pourquoi ne pas laisser la file réessayer
+ * ## Le défaut qu'il ferme
  *
- * Elle réessaie déjà — trois fois, à cinq puis dix secondes
- * (`lib/queue/bullmq-queue.ts`). Contre une panne passagère, c'est la bonne
- * réponse. Contre un quota journalier, les trois tentatives tombent en quinze
- * secondes, échouent toutes les trois, **consomment du quota à chaque fois**,
- * et le job meurt. Le 18 novembre 2026 : 764 lignes en échec pour environ
- * 250 messages réels, et rien pour les renvoyer.
+ * Le 28 novembre, une newsletter de 1 451 destinataires répartie sur deux
+ * comptes Gmail a buté sur `454-4.7.0 Too many login attempts`. Chaque message
+ * était bien reporté de quinze minutes — mais **chacun pour soi** : le suivant
+ * dans la file retentait aussitôt une connexion, et quinze minutes plus tard
+ * les centaines de reports revenaient ensemble. Or chaque tentative compte pour
+ * Google comme une connexion de plus : il prolongeait le blocage, et plus rien
+ * ne partait.
  *
- * Reporter plutôt que s'acharner. Le job d'origine se termine normalement — il
- * n'a pas échoué, il a été déplacé — et un nouveau est posé à l'heure où la
- * boîte aura repris son souffle.
+ * ## La réponse
  *
- * Retourne `false` quand le quota ne se libère décidément pas : l'erreur
- * reprend alors son cours, le journal la consigne, et le bouton « Renvoyer les
- * échecs » de l'historique prend le relais.
+ * Le premier refus **met le compte en pause**. Pendant la pause, aucun message
+ * de ce compte ne tente de connexion : il est reprogrammé directement après
+ * elle, sur un créneau à la cadence normale (`ENVOIS_PAR_MINUTE`), si bien que
+ * la reprise se fait en file indienne et non en vague. Le premier envoi réussi
+ * lève la pause.
+ *
+ * L'état vit dans la mémoire du processus qui porte le worker : un seul en
+ * production. Un redémarrage l'efface — au pire, un message retente et
+ * réarme la pause.
  */
-async function differer(payload: NotificationJobPayload, error: unknown): Promise<boolean> {
-  const reports = (payload.reports ?? 0) + 1;
-  if (reports > REPORTS_MAX) return false;
+const pauses = new Map<string, { jusqua: number; niveau: number; creneau: number }>();
 
+/** Comptes en pause, et l'heure de reprise (ISO) — pour l'écran d'envoi. */
+export function pausesComptes(): Map<string, string> {
+  const maintenant = Date.now();
+  return new Map(
+    [...pauses.entries()]
+      .filter(([, pause]) => pause.jusqua > maintenant)
+      .map(([cle, pause]) => [cle, new Date(pause.jusqua).toISOString()]),
+  );
+}
+
+function poserPause(cle: string, error: unknown): void {
+  const avant = pauses.get(cle);
+  // Un nouveau refus peu après la fin de la précédente pause : Google n'a pas
+  // désarmé, la pause suivante est plus longue.
+  const niveau = avant && avant.jusqua > Date.now() - 3600_000 ? avant.niveau + 1 : 0;
+  const jusqua = Date.now() + dureePause(error, niveau);
+  pauses.set(cle, { jusqua, niveau, creneau: jusqua });
+}
+
+/** Prochain créneau libre après la pause, à la cadence normale du compte. */
+function creneauApresPause(cle: string): Date {
+  const pause = pauses.get(cle)!;
+  pause.creneau = Math.max(pause.creneau, pause.jusqua) + Math.round(60_000 / ENVOIS_PAR_MINUTE);
+  return new Date(pause.creneau);
+}
+
+/**
+ * Remet en file plus tard. `compte` : le report suit un vrai refus et compte
+ * dans `REPORTS_MAX` ; un message retenu par la pause sans avoir rien tenté ne
+ * compte pas.
+ *
+ * La clé porte l'heure : une clé déjà prise par un job encore en attente
+ * ferait **ignorer** la mise en file, et le message serait perdu sans bruit.
+ */
+async function reprogrammer(
+  payload: NotificationJobPayload,
+  runAt: Date,
+  compte: boolean,
+): Promise<boolean> {
+  const reports = (payload.reports ?? 0) + (compte ? 1 : 0);
+  if (reports > REPORTS_MAX) return false;
   await jobQueue.enqueue(
     "notification.send",
     { ...payload, reports },
     {
-      idempotencyKey: `report-${reports}-${payload.templateKey}-${payload.participantId ?? payload.to}`,
-      runAt: new Date(Date.now() + delaiReport(error)),
+      idempotencyKey: `report-${reports}-${payload.templateKey}-${payload.participantId ?? payload.to}-${runAt.getTime()}`,
+      runAt,
     },
   );
   return true;
+}
+
+/**
+ * Modèles qu'une personne attend devant son écran : en pause, ils sortent par
+ * la transactionnelle plutôt que d'attendre la fin du blocage.
+ */
+const SECOURS_TRANSACTIONNEL = new Set(["magic_link", "speaker_link"]);
+
+const MOTIF_NEWSLETTER = /\/newsletters\/([^/?#]+)\/fichier/;
+
+/**
+ * Message d'une newsletter dont l'envoi a été arrêté ou relancé depuis sa mise
+ * en file. Les messages mis en file avant le 28 novembre ne portent pas
+ * `newsletter` : l'identifiant se lit dans leur lien de téléchargement, et leur
+ * génération est 0.
+ */
+async function envoiAbandonne(payload: NotificationJobPayload): Promise<boolean> {
+  if (payload.templateKey !== "newsletter_published") return false;
+  const id = payload.newsletter?.id ?? payload.variables.lien_fichier?.match(MOTIF_NEWSLETTER)?.[1];
+  if (!id) return false;
+  const newsletter = await prisma.newsletter.findUnique({ where: { id }, select: { envoi: true } });
+  if (!newsletter) return true;
+  const etat = (newsletter.envoi ?? {}) as { generation?: number; arreteLe?: string | null };
+  return (payload.newsletter?.generation ?? 0) !== (etat.generation ?? 0) || Boolean(etat.arreteLe);
 }
 
 let registered = false;
@@ -97,10 +173,31 @@ export function registerNotificationJobs(): void {
   registered = true;
 
   jobQueue.process<NotificationJobPayload>("notification.send", async (payload) => {
+    if (await envoiAbandonne(payload)) return;
+
+    const boite = payload.boite ?? boitePourModele(payload.templateKey);
+    const cle = compteBoite(boite).cle;
+    const pause = pauses.get(cle);
+
+    if (pause && pause.jusqua > Date.now()) {
+      const secours = compteBoite("transactionnel").cle;
+      const secoursLibre = (pauses.get(secours)?.jusqua ?? 0) <= Date.now();
+      if (SECOURS_TRANSACTIONNEL.has(payload.templateKey) && secours !== cle && secoursLibre) {
+        await sendTemplatedEmail({ ...payload, boite: "transactionnel" });
+        return;
+      }
+      // Aucune tentative pendant la pause : c'est elle qui prolongerait le blocage.
+      await reprogrammer(payload, creneauApresPause(cle), false);
+      return;
+    }
+
     try {
-      await sendTemplatedEmail(payload);
+      await sendTemplatedEmail({ ...payload, boite });
+      pauses.delete(cle);
     } catch (error) {
-      if (!estRefusQuota(error) || !(await differer(payload, error))) throw error;
+      if (!estRefusQuota(error)) throw error;
+      poserPause(cle, error);
+      if (!(await reprogrammer(payload, creneauApresPause(cle), true))) throw error;
     }
   });
 }

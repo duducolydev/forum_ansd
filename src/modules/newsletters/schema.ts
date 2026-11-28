@@ -64,9 +64,32 @@ export const ciblageSchema = z.object({
   boites: z
     .array(z.enum(["transactionnel", "campagne", "acces", "inscription", "participation"]))
     .min(1, "Choisissez au moins une boîte d'envoi."),
+  /**
+   * Écarte ceux qui ont déjà reçu cette newsletter (relance, 28 novembre
+   * 2026) : relancer après un envoi interrompu ne doit pas écrire deux fois aux
+   * mêmes personnes.
+   */
+  exclureDejaServis: z.boolean().default(false),
+  /**
+   * Destinataires précis : adresses e-mail ou identifiants (`FID26-…`). Non
+   * vide, la liste **remplace** catégories et statuts.
+   */
+  precis: z.array(z.string().trim().min(1).max(200)).max(2000).default([]),
 });
 
 export type Ciblage = z.infer<typeof ciblageSchema>;
+
+/** Une adresse ou un identifiant par ligne, virgule ou point-virgule ; doublons écartés. */
+export function lirePrecis(texte: string): string[] {
+  return [
+    ...new Set(
+      texte
+        .split(/[\s,;]+/)
+        .map((valeur) => valeur.trim())
+        .filter(Boolean),
+    ),
+  ];
+}
 
 /** Population enregistrée avec la newsletter, relue sans faire confiance à la base. */
 export function lireAudience(brut: unknown): { categoryIds: string[]; statuts: string[] } | null {

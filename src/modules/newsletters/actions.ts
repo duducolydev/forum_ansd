@@ -6,7 +6,13 @@ import { auth } from "@/auth";
 import { can } from "@/lib/rbac";
 import { getActiveEdition } from "@/lib/edition";
 import * as service from "./service";
-import { apercuEnvoi, publierEtEnvoyer, type ApercuEnvoi } from "./envoi";
+import {
+  apercuEnvoi,
+  arreterEnvoi,
+  publierEtEnvoyer,
+  relancerEnvoi,
+  type ApercuEnvoi,
+} from "./envoi";
 import { ciblageSchema, parseNewsletterForm } from "./schema";
 
 export interface EtatAction {
@@ -160,6 +166,41 @@ export async function publierEtEnvoyerAction(id: string, ciblage: unknown): Prom
       resultat.jours > 1 ? `, étalé sur ${resultat.jours} jours pour tenir les quotas` : "";
     return {
       avis: `Newsletter publiée. Envoi programmé vers ${resultat.destinataires} participant(s)${etalement}.`,
+    };
+  } catch (erreur) {
+    return { erreur: messageErreur(erreur) };
+  }
+}
+
+export async function arreterEnvoiAction(id: string): Promise<EtatAction> {
+  try {
+    const { session } = await exigerRedaction();
+    await arreterEnvoi(id, acteur(session));
+    rafraichir(id);
+    return {
+      avis: "Envoi arrêté : les messages encore en file sont abandonnés. Ce qui est parti l'est.",
+    };
+  } catch (erreur) {
+    return { erreur: messageErreur(erreur) };
+  }
+}
+
+export async function relancerEnvoiAction(id: string, ciblage: unknown): Promise<EtatAction> {
+  try {
+    const { session, editionId } = await exigerRedaction();
+    const resultat = await relancerEnvoi(
+      editionId,
+      id,
+      ciblageSchema.parse(ciblage),
+      acteur(session),
+    );
+    rafraichir(id);
+    const etalement = resultat.jours > 1 ? `, étalée sur ${resultat.jours} jours` : "";
+    const introuvables = resultat.introuvables.length
+      ? ` Introuvables : ${resultat.introuvables.join(", ")}.`
+      : "";
+    return {
+      avis: `Relance programmée vers ${resultat.destinataires} participant(s)${etalement}.${introuvables}`,
     };
   } catch (erreur) {
     return { erreur: messageErreur(erreur) };

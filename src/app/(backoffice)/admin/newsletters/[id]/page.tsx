@@ -8,7 +8,8 @@ import { BOITES } from "@/lib/mail";
 import { getActiveEdition } from "@/lib/edition";
 import { STATUS_LABELS } from "@/modules/participants/components/status-badge";
 import { aUnCorps, trouverNewsletter, urlFichier } from "@/modules/newsletters/service";
-import { avancementEnvoi, boitesDisponibles, lireLots } from "@/modules/newsletters/envoi";
+import { avancementEnvoi, boitesDisponibles, lireEtatEnvoi } from "@/modules/newsletters/envoi";
+import { ArretEnvoi } from "@/modules/newsletters/components/arret-envoi";
 import { lireAudience, STATUTS_NEWSLETTER } from "@/modules/newsletters/schema";
 import { FormulaireNewsletter } from "@/modules/newsletters/components/formulaire-newsletter";
 import {
@@ -56,7 +57,7 @@ export default async function FicheNewsletterPage({ params }: { params: Promise<
       },
       _count: { _all: true },
     }),
-    envoyee ? Promise.resolve([]) : boitesDisponibles(),
+    boitesDisponibles(),
     avancementEnvoi(newsletter),
   ]);
   const effectifPar = new Map(effectifs.map((ligne) => [ligne.categoryId, ligne._count._all]));
@@ -64,6 +65,7 @@ export default async function FicheNewsletterPage({ params }: { params: Promise<
     Object.entries(BOITES).map(([cle, boite]) => [cle, boite.libelle]),
   );
   const audience = lireAudience(newsletter.audience);
+  const etat = lireEtatEnvoi(newsletter.envoi, newsletter);
   const libellesCategories = audience?.categoryIds.length
     ? categories
         .filter((categorie) => audience.categoryIds.includes(categorie.id))
@@ -135,60 +137,96 @@ export default async function FicheNewsletterPage({ params }: { params: Promise<
         />
       </div>
 
-      {envoyee ? (
-        <div className="border-border bg-surface flex flex-col gap-3 rounded-xl border p-6">
+      {envoyee && (
+        <div className="border-border bg-surface mb-5 flex flex-col gap-3 rounded-xl border p-6">
           <h3 className="text-lg">Envoi</h3>
           <p className="text-text-2 text-sm">
-            Envoyée le <strong>{dateLongue.format(newsletter.sentAt!)}</strong> à{" "}
+            Premier envoi le <strong>{dateLongue.format(newsletter.sentAt!)}</strong> à{" "}
             {newsletter.sentCount} participant(s) — catégories : {libellesCategories}
             {audience?.statuts.length
               ? ` ; statuts : ${audience.statuts
                   .map((statut) => STATUS_LABELS[statut as keyof typeof STATUS_LABELS] ?? statut)
                   .join(", ")}`
               : ""}
-            . Un second envoi n&apos;est pas possible.
+            .
           </p>
+
+          {etat.lancements.length > 1 && (
+            <ul className="text-text-2 list-disc pl-5 text-sm">
+              {etat.lancements.map((lancement) => (
+                <li key={lancement.generation + lancement.date}>
+                  {lancement.mode === "initial" ? "Envoi" : "Relance"} du{" "}
+                  {dateLongue.format(new Date(lancement.date))} : {lancement.destinataires}{" "}
+                  participant(s)
+                </li>
+              ))}
+            </ul>
+          )}
+
           {avancement && (
             <p className="text-text text-sm">
+              {etat.lancements.length > 1 ? "Dernier lancement : " : ""}
               <strong className="text-accent-text">{avancement.partis}</strong> parti(s) ·{" "}
               <strong className={avancement.echecs ? "text-danger-text" : ""}>
                 {avancement.echecs}
               </strong>{" "}
-              en échec · <strong>{avancement.restants}</strong> à venir
+              en échec ·{" "}
+              {avancement.arrete ? (
+                <strong className="text-danger-text">envoi arrêté</strong>
+              ) : (
+                <>
+                  <strong>{avancement.restants}</strong> à venir
+                </>
+              )}
               <span className="text-text-3 block text-xs">
-                Les échecs se renvoient depuis Notifications › Historique.
+                Reçue en tout par {avancement.recusTotal} participant(s). Un échec pour quota est
+                retenté automatiquement après la pause du compte.
               </span>
             </p>
           )}
-          <TablePlan lots={lireLots(newsletter.envoi)} libelles={libellesBoites} />
+
+          {etat.arreteLe ? (
+            <p className="text-warn-text bg-warn-soft rounded-lg px-3 py-2.5 text-sm">
+              Envoi arrêté le {dateLongue.format(new Date(etat.arreteLe))} : plus aucun message ne
+              part. Relancez-le ci-dessous.
+            </p>
+          ) : (
+            <>
+              <TablePlan lots={etat.lots} libelles={libellesBoites} />
+              <ArretEnvoi id={newsletter.id} restants={avancement?.restants ?? 0} />
+            </>
+          )}
         </div>
-      ) : (
-        <PublicationNewsletter
-          id={newsletter.id}
-          titre={newsletter.titleFr}
-          publiee={newsletter.isPublished}
-          aUnFichier={Boolean(newsletter.filePath)}
-          categories={categories.map((categorie) => ({
-            id: categorie.id,
-            libelle: categorie.labelFr,
-            effectif: effectifPar.get(categorie.id) ?? 0,
-          }))}
-          statuts={STATUTS_NEWSLETTER.map((statut) => ({
-            valeur: statut,
-            libelle: STATUS_LABELS[statut],
-          }))}
-          boites={boites.map((boite) => ({
-            boite: boite.boite,
-            libelle: boite.libelle,
-            sert: boite.sert,
-            adresse: boite.adresse,
-            quota: boite.quota,
-            plafond: boite.plafond,
-            dejaUtilise: boite.dejaUtilise,
-            partageAvec: boite.partageAvec,
-          }))}
-        />
       )}
+
+      <PublicationNewsletter
+        key={envoyee ? `relance-${etat.generation}` : "publication"}
+        mode={envoyee ? "relance" : "publication"}
+        id={newsletter.id}
+        titre={newsletter.titleFr}
+        publiee={newsletter.isPublished}
+        aUnFichier={Boolean(newsletter.filePath)}
+        categories={categories.map((categorie) => ({
+          id: categorie.id,
+          libelle: categorie.labelFr,
+          effectif: effectifPar.get(categorie.id) ?? 0,
+        }))}
+        statuts={STATUTS_NEWSLETTER.map((statut) => ({
+          valeur: statut,
+          libelle: STATUS_LABELS[statut],
+        }))}
+        boites={boites.map((boite) => ({
+          boite: boite.boite,
+          libelle: boite.libelle,
+          sert: boite.sert,
+          adresse: boite.adresse,
+          quota: boite.quota,
+          plafond: boite.plafond,
+          dejaUtilise: boite.dejaUtilise,
+          partageAvec: boite.partageAvec,
+          pauseJusqua: boite.pauseJusqua,
+        }))}
+      />
     </div>
   );
 }
