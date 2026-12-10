@@ -18,7 +18,8 @@
     "register": "Register",
     "menu": "Menu",
     "skipToContent": "Skip to content",
-    "newsletters": "Newsletters"
+    "newsletters": "Newsletters",
+    "evaluation": "Forum evaluation"
   },
   "theme": {
     "toggleToDark": "Switch to dark theme",

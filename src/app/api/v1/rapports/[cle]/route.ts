@@ -41,7 +41,13 @@ export async function GET(
   }
 
   const demande = new URL(request.url).searchParams.get("format");
-  const format = estFormat(demande) ? demande : "xlsx";
+  if (rapport.formats && estFormat(demande) && !rapport.formats.includes(demande)) {
+    return NextResponse.json({ error: "Format non disponible." }, { status: 400 });
+  }
+  const format =
+    estFormat(demande) && (!rapport.formats || rapport.formats.includes(demande))
+      ? demande
+      : (rapport.formats?.[0] ?? "xlsx");
 
   const edition = await getActiveEdition();
   const debut = Date.now();

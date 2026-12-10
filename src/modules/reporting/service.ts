@@ -1,6 +1,8 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { calculerPlaces } from "@/modules/sessions/service";
+import { EVALUATION_REPORT_COLUMNS, ligneEvaluation } from "@/modules/evaluation/export";
+import type { FormatRapport } from "./formats";
 
 /**
  * Catalogue des rapports (brief §5.13).
@@ -23,6 +25,7 @@ export interface Rapport {
   titre: string;
   description: string;
   colonnes: string[];
+  formats?: readonly FormatRapport[];
   lignes: (editionId: string) => Promise<(string | number)[][]>;
 }
 
@@ -356,6 +359,30 @@ const badges: Rapport = {
   },
 };
 
+const evaluation: Rapport = {
+  cle: "evaluation",
+  titre: "Évaluation du Forum",
+  description:
+    "Réponses au questionnaire d'évaluation. Les coordonnées ne figurent que si le répondant les a indiquées.",
+  colonnes: EVALUATION_REPORT_COLUMNS,
+  formats: ["csv"],
+  async lignes(editionId) {
+    const reponses = await prisma.evaluationResponse.findMany({
+      where: { editionId },
+      orderBy: { createdAt: "asc" },
+      select: {
+        createdAt: true,
+        locale: true,
+        name: true,
+        email: true,
+        answers: true,
+      },
+    });
+
+    return reponses.map(ligneEvaluation);
+  },
+};
+
 const repartition: Rapport = {
   cle: "repartition",
   titre: "Répartition",
@@ -420,6 +447,7 @@ export const RAPPORTS: Rapport[] = [
   repartition,
   delegations,
   badges,
+  evaluation,
 ];
 
 export function trouverRapport(cle: string): Rapport | undefined {

@@ -18,7 +18,8 @@
     "register": "S'inscrire",
     "menu": "Menu",
     "skipToContent": "Aller au contenu",
-    "newsletters": "Newsletters"
+    "newsletters": "Newsletters",
+    "evaluation": "Évaluation du Forum"
   },
   "theme": {
     "toggleToDark": "Passer en thème sombre",

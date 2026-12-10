@@ -59,7 +59,9 @@ export default async function RapportsPage() {
 
             {peutExporter ? (
               <span className="flex gap-2">
-                {FORMATS.map((format) => (
+                {FORMATS.filter(
+                  (format) => !rapport.formats || rapport.formats.includes(format.cle),
+                ).map((format) => (
                   <LienExterne
                     key={format.cle}
                     href={`/api/v1/rapports/${rapport.cle}?format=${format.cle}`}

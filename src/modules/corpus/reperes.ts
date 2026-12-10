@@ -138,6 +138,20 @@ export const REPERES: Repere[] = [
     },
   },
   {
+    cle: "evaluation",
+    url: "/evaluation",
+    titre: {
+      fr: "Évaluation du Forum",
+      en: "Forum evaluation",
+      pt: "Avaliação do Fórum",
+    },
+    texte: {
+      fr: "Questionnaire public d'évaluation du Forum 2026, disponible en français, anglais et portugais. Les réponses sont anonymes sauf si le répondant choisit de laisser son nom ou son adresse e-mail.",
+      en: "Public evaluation questionnaire for the 2026 Forum, available in French, English and Portuguese. Responses are anonymous unless respondents choose to provide their name or email address.",
+      pt: "Questionário público de avaliação do Fórum 2026, disponível em francês, inglês e português. As respostas são anónimas, salvo se o participante optar por indicar o nome ou endereço de e-mail.",
+    },
+  },
+  {
     cle: "mediatheque",
     url: "/mediatheque",
     titre: { fr: "Médiathèque", en: "Media library", pt: "Mediateca" },

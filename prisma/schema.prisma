@@ -208,6 +208,7 @@ model Edition {
   mediaItems            MediaItem[]
   liveViewers           LiveViewer[]
   liveAudienceSamples   LiveAudienceSample[]
+  evaluationResponses   EvaluationResponse[]
 }
 
 /// Spectateur de la retransmission (20 novembre 2026).
@@ -254,6 +255,22 @@ model LiveAudienceSample {
 
   @@unique([editionId, at])
   @@index([editionId, day])
+}
+
+/// Réponse anonyme au questionnaire d'évaluation. Aucun identifiant de visiteur
+/// ni adresse IP n'est conservé ; le nom et l'e-mail sont facultatifs.
+model EvaluationResponse {
+  id        String   @id @default(cuid())
+  editionId String
+  locale    String   @db.VarChar(2)
+  name      String?  @db.VarChar(120)
+  email     String?  @db.VarChar(190)
+  answers   Json
+  createdAt DateTime @default(now())
+
+  edition Edition @relation(fields: [editionId], references: [id], onDelete: Cascade)
+
+  @@index([editionId, createdAt])
 }
 
 model User {

@@ -34,6 +34,7 @@ const STATIC_PATHS = [
   "/infos-pratiques",
   "/actualites",
   "/newsletters",
+  "/evaluation",
   "/mediatheque",
   "/inscription",
   "/verifier",

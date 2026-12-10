@@ -46,6 +46,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
       { href: "/infos-pratiques", key: "practicalInfo" },
       { href: "/actualites", key: "news" },
       { href: "/newsletters", key: "newsletters" },
+      { href: "/evaluation", key: "evaluation" },
       { href: "/verifier", key: "verifyBadge" },
     ],
   },
