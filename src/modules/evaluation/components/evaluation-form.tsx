@@ -535,10 +535,12 @@ export function EvaluationForm() {
   const [choixPlusieurs, setChoixPlusieurs] = useState<Record<string, string[]>>({});
   const rolesChoisis = choixPlusieurs.a0 ?? [];
   const panelsChoisis = choixPlusieurs.a3 ?? [];
-  const attentesChoisies = choixPlusieurs.a4 ?? [];
+  const panelsApprecies = panels.filter((panel) => panelsChoisis.includes(panel.value));
+  const a3Repondu = panelsChoisis.length > 0;
   const suitesChoisies = choixPlusieurs.e2 ?? [];
   const paysChoisi = choixUn.a2;
-  const aucunPanel = !panelsChoisis.some((value) => value.startsWith("panel"));
+  const aSuiviUnPanel = panelsChoisis.some((value) => value.startsWith("panel"));
+  const aucunPanel = a3Repondu && !aSuiviUnPanel;
   const horsSenegal = paysChoisi === "africa" || paysChoisi === "outside";
   const hebergementComite = choixUn.i1 === "committee";
   const autre = (value: string, nom: string, label: Texte) =>
@@ -577,7 +579,16 @@ export function EvaluationForm() {
       selection={choixPlusieurs[nom] ?? []}
       requis={requis}
       maximum={maximum}
-      changer={(values) => setChoixPlusieurs((precedent) => ({ ...precedent, [nom]: values }))}
+      changer={(values) =>
+        setChoixPlusieurs((precedent) => {
+          const suivant = { ...precedent, [nom]: values };
+          if (nom === "a3") {
+            const panelsSuivis = new Set(values.filter((value) => value.startsWith("panel")));
+            suivant.c3 = (precedent.c3 ?? []).filter((value) => panelsSuivis.has(value));
+          }
+          return suivant;
+        })
+      }
     />
   );
   const champNote = (nom: string, titre: Texte) => (
@@ -590,6 +601,13 @@ export function EvaluationForm() {
           *
         </span>
       </legend>
+      <p className="text-text-3 mt-2 text-sm">
+        {selon(langue, {
+          fr: "Échelle : 1 = pas du tout satisfaisant · 2 = peu satisfaisant · 3 = moyen · 4 = satisfaisant · 5 = très satisfaisant",
+          en: "Scale: 1 = very dissatisfied · 2 = dissatisfied · 3 = average · 4 = satisfied · 5 = very satisfied",
+          pt: "Escala: 1 = nada satisfeito · 2 = pouco satisfeito · 3 = razoável · 4 = satisfeito · 5 = muito satisfeito",
+        })}
+      </p>
       <div className="mt-2 flex flex-wrap gap-2">
         {echelles.map((option) => (
           <label
@@ -710,7 +728,7 @@ export function EvaluationForm() {
           ],
           true,
         )}
-        {champCases(
+        {champChoix(
           "a4",
           texte(
             "Quelle était votre principale attente ?",
@@ -718,10 +736,9 @@ export function EvaluationForm() {
             "Qual era a sua principal expectativa?",
           ),
           attentes,
-          true,
         )}
         {autre(
-          attentesChoisies.includes("other") ? "other" : "",
+          choixUn.a4 === "other" ? "other" : "",
           "a4Other",
           texte("Précisez", "Please specify", "Especifique"),
         )}
@@ -739,6 +756,15 @@ export function EvaluationForm() {
       </Section>
 
       <Section id="C" titre={texte("Contenu du Forum", "Forum content", "Conteúdo do Fórum")}>
+        {!a3Repondu && (
+          <Note>
+            {texte(
+              "Répondez d’abord à A3 : les questions sur les panels s’afficheront selon votre réponse.",
+              "Answer A3 first: panel questions will appear according to your answer.",
+              "Responda primeiro à A3: as perguntas sobre os painéis aparecerão de acordo com a sua resposta.",
+            )}
+          </Note>
+        )}
         {aucunPanel && (
           <Note>
             {texte(
@@ -748,7 +774,7 @@ export function EvaluationForm() {
             )}
           </Note>
         )}
-        {!aucunPanel && (
+        {aSuiviUnPanel && (
           <>
             {C.filter(([nom]) => nom === "c1" || nom === "c2").map(([nom, titre]) =>
               champNote(nom, titre),
@@ -760,7 +786,7 @@ export function EvaluationForm() {
                 "Which sessions did you enjoy the most?",
                 "De que sessões gostou mais?",
               ),
-              panels,
+              panelsApprecies,
               false,
               3,
             )}
@@ -769,7 +795,7 @@ export function EvaluationForm() {
         {C.filter(([nom]) => nom === "c4" || nom === "c5").map(([nom, titre]) =>
           champNote(nom, titre),
         )}
-        {!aucunPanel && (
+        {aSuiviUnPanel && (
           <>
             {champChoix(
               "c6",

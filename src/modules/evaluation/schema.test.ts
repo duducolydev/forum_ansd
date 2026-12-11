@@ -41,6 +41,7 @@ describe("questionnaire d'évaluation", () => {
     expect(parsed.success).toBe(true);
     if (!parsed.success) return;
     expect(parsed.data.answers).not.toHaveProperty("c1");
+    expect(parsed.data.answers).not.toHaveProperty("c3");
     expect(parsed.data.answers).toMatchObject({ c4: "4", c5: "4" });
     expect(parsed.data.name).toBeNull();
     expect(parsed.data.email).toBeNull();
@@ -51,6 +52,35 @@ describe("questionnaire d'évaluation", () => {
     data.set("a3", "panel1");
 
     expect(lireReponsesFormulaire(data).success).toBe(false);
+  });
+
+  it("limite les sessions appréciées aux panels suivis", () => {
+    const data = reponsesBase();
+    data.set("a3", "panel1");
+    data.set("c1", "4");
+    data.set("c2", "4");
+    data.set("c3", "panel1");
+    data.set("c6", "balanced");
+    data.set("c7", "4");
+
+    expect(lireReponsesFormulaire(data).success).toBe(true);
+
+    data.set("c3", "panel2");
+    expect(lireReponsesFormulaire(data).success).toBe(false);
+  });
+
+  it("traite l'attente principale comme un choix unique et exige la précision pour « Autre »", () => {
+    const data = reponsesBase();
+    data.set("a4", "other");
+
+    expect(lireReponsesFormulaire(data).success).toBe(false);
+
+    data.set("a4Other", "Autre attente");
+    const parsed = lireReponsesFormulaire(data);
+
+    expect(parsed.success).toBe(true);
+    if (!parsed.success) return;
+    expect(parsed.data.answers).toMatchObject({ a4: "other", a4Other: "Autre attente" });
   });
 
   it("valide les sections conditionnelles et retire celles qui ne s'appliquent pas", () => {

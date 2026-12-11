@@ -43,7 +43,7 @@ const answersSchema = z
     a1Other: texteOptionnel(200),
     a2: z.enum(["senegal", "africa", "outside"]),
     a3: z.array(z.enum([...jours, ...panels, "none"])).min(1),
-    a4: z.array(z.enum(["learn", "present", "peers", "partners", "other"])).min(1),
+    a4: z.enum(["learn", "present", "peers", "partners", "other"]),
     a4Other: texteOptionnel(200),
     b1: score,
     b2: score,
@@ -55,7 +55,7 @@ const answersSchema = z
     b8: score,
     c1: scoreOptionnelle,
     c2: scoreOptionnelle,
-    c3: z.array(z.enum(panels)).max(3).default([]),
+    c3: z.array(z.enum(panels)).max(3).optional(),
     c4: scoreOptionnelle,
     c5: scoreOptionnelle,
     c6: z.enum(["too_many", "balanced", "too_few"]).optional(),
@@ -117,10 +117,19 @@ const answersSchema = z
     }
 
     demander(answers.a1 === "other", ["a1Other"], [answers.a1Other]);
-    demander(answers.a4.includes("other"), ["a4Other"], [answers.a4Other]);
+    demander(answers.a4 === "other", ["a4Other"], [answers.a4Other]);
     demander(answers.e2.includes("other"), ["e2Other"], [answers.e2Other]);
 
     const aSuiviUnPanel = answers.a3.some((value) => value.startsWith("panel"));
+    const panelsSuivis = new Set(answers.a3.filter((value) => value.startsWith("panel")));
+    const panelsAppreciesNonSuivis = (answers.c3 ?? []).filter((panel) => !panelsSuivis.has(panel));
+    if (panelsAppreciesNonSuivis.length > 0) {
+      context.addIssue({
+        code: "custom",
+        path: ["c3"],
+        message: "Une session appréciée doit faire partie des panels suivis.",
+      });
+    }
     demander(
       aSuiviUnPanel,
       ["c1", "c2", "c6", "c7"],
@@ -171,6 +180,7 @@ const answersSchema = z
     if (!answers.a3.some((value) => value.startsWith("panel"))) {
       delete answers.c1;
       delete answers.c2;
+      delete answers.c3;
       delete answers.c6;
       delete answers.c7;
     }
@@ -190,7 +200,7 @@ const answersSchema = z
       delete answers.i9;
     }
     if (answers.a1 !== "other") delete answers.a1Other;
-    if (!answers.a4.includes("other")) delete answers.a4Other;
+    if (answers.a4 !== "other") delete answers.a4Other;
     if (!answers.e2.includes("other")) delete answers.e2Other;
 
     const { f3Name, f3Email, ...reponses } = answers;
@@ -201,11 +211,12 @@ const answersSchema = z
     };
   });
 
-const CHAMPS_MULTIPLES = ["a0", "a3", "a4", "c3", "e2"] as const;
+const CHAMPS_MULTIPLES = ["a0", "a3", "c3", "e2"] as const;
 const CHAMPS_TEXTE = ["a1Other", "a4Other", "e2Other", "f2", "f3Name", "f3Email"] as const;
 const CHAMPS_UNIQUES = [
   "a1",
   "a2",
+  "a4",
   "b1",
   "b2",
   "b3",
