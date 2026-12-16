@@ -724,6 +724,34 @@ async function seedReference() {
       variables: ["prenom", "lien_direct", "lien_programme"],
     },
     /*
+     * Questionnaire de satisfaction (16 décembre 2026).
+     *
+     * Le pendant d'après-Forum de `thank_you` : la page `/evaluation` est
+     * publique et n'attend ni connexion ni identifiant, mais rien ne l'annonce
+     * aux participants. Ce message est ce qui lui amène son public, tant que
+     * l'édition est encore fraîche dans les mémoires.
+     *
+     * Jamais automatique : il part de « Envoi groupé », quand le comité le
+     * décide, une fois les présences arrêtées.
+     *
+     * Le portugais est écrit ici et non dans `modeles-pt.json` : ce fichier est
+     * la source figée de la migration du 30 septembre, et n'a pas à grossir
+     * d'un modèle né deux mois et demi plus tard.
+     */
+    {
+      key: "satisfaction_survey",
+      subjectFr: "Votre avis sur le Forum international sur les données",
+      subjectEn: "Your feedback on the International Data Forum",
+      subjectPt: "A sua opinião sobre o Fórum Internacional sobre Dados",
+      bodyFr:
+        "Madame, Monsieur,\n\nNous tenons à vous remercier chaleureusement pour votre participation au Forum international sur les données, tenu du 23 au 25 novembre 2026 à Dakar.\n\nAfin d'améliorer les prochaines éditions, nous vous invitons à partager votre appréciation en remplissant notre questionnaire de satisfaction. Cela ne vous prendra que quelques minutes.\n\n{{lien_evaluation}}\n\nVos retours nous sont précieux et contribueront directement à la qualité des futurs échanges.\n\nEn vous remerciant par avance pour votre contribution, nous vous prions d'agréer, Madame, Monsieur, l'expression de nos salutations distinguées.\n\nLe comité d'organisation",
+      bodyEn:
+        "Dear Madam, Dear Sir,\n\nWe warmly thank you for taking part in the International Data Forum, held in Dakar from 23 to 25 November 2026.\n\nTo help us improve future editions, we invite you to share your views by filling in our satisfaction questionnaire. It will only take a few minutes.\n\n{{lien_evaluation}}\n\nYour feedback matters to us and will directly shape the quality of future discussions.\n\nThank you in advance for your contribution.\n\nThe organising committee",
+      bodyPt:
+        "Exma. Senhora, Exmo. Senhor,\n\nAgradecemos vivamente a sua participação no Fórum Internacional sobre Dados, realizado em Dacar de 23 a 25 de novembro de 2026.\n\nPara melhorarmos as próximas edições, convidamo-lo a partilhar a sua apreciação preenchendo o nosso questionário de satisfação. Não lhe tomará mais do que alguns minutos.\n\n{{lien_evaluation}}\n\nOs seus comentários são preciosos para nós e contribuirão diretamente para a qualidade dos próximos encontros.\n\nAgradecendo desde já a sua contribuição,\n\nO comité organizador",
+      variables: ["lien_evaluation"],
+    },
+    /*
      * Annonce d'une newsletter (§34).
      *
      * Une **annonce avec lien**, jamais le texte intégral : les messageries

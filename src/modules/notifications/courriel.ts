@@ -151,6 +151,11 @@ export const LIBELLES_LIEN: Record<string, { fr: string; en: string; pt: string 
     en: "Watch the Forum live",
     pt: "Acompanhar o Fórum em direto",
   },
+  lien_evaluation: {
+    fr: "Répondre au questionnaire",
+    en: "Fill in the questionnaire",
+    pt: "Responder ao questionário",
+  },
 };
 
 /**

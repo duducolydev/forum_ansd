@@ -365,6 +365,9 @@ async function contexteParticipant(
       // en propre — puisse les employer dans n'importe quel modèle.
       lien_direct: `${baseUrl}/direct`,
       lien_programme: `${baseUrl}/programme`,
+      // Le questionnaire de satisfaction (16 décembre 2026), page publique :
+      // le message d'après-Forum part en envoi groupé, sans variable propre.
+      lien_evaluation: `${baseUrl}/evaluation`,
     },
   };
 }

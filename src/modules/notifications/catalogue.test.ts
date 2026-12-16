@@ -36,6 +36,15 @@ describe("catalogue des modèles de courriel", () => {
     expect(variablesDeclarees("session_promoted")).toContain("lien_espace");
   });
 
+  it("donne au questionnaire de satisfaction l'adresse de la page d'évaluation", () => {
+    // Le message part en envoi groupé, qui ne passe aucune variable en propre :
+    // `{{lien_evaluation}}` doit venir des variables communes, sinon il part
+    // tel quel dans le corps (16 décembre 2026).
+    expect(VARIABLES_PARTICIPANT).toContain("lien_evaluation");
+    expect(variablesDeclarees("satisfaction_survey")).toContain("lien_evaluation");
+    expect(EXEMPLES.lien_evaluation).toContain("/evaluation");
+  });
+
   it("retombe sur la colonne pour un modèle absent du catalogue", () => {
     expect(variablesDeclarees("modele_ajoute_en_base", ["prenom", "prenom", "truc"])).toEqual([
       "prenom",

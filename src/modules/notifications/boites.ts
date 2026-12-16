@@ -66,6 +66,7 @@ export const BOITE_PAR_MODELE: Record<string, BoiteEnvoi> = {
   newsletter_published: "campagne",
   live_announcement: "campagne",
   thank_you: "campagne",
+  satisfaction_survey: "campagne",
   session_promoted: "campagne",
   session_updated: "campagne",
   session_updated_speaker: "campagne",

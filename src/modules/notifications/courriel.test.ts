@@ -75,6 +75,14 @@ describe("nommage des liens avant interpolation", () => {
     expect(balisees.lien_espace).toBe("[Accéder à mon espace](https://x.test/e)");
   });
 
+  it("nomme le lien du questionnaire de satisfaction", () => {
+    // Le modèle d'après-Forum ne porte que cette adresse : sans libellé, le
+    // bouton s'appellerait « https://… » (16 décembre 2026).
+    expect(
+      baliserLiens({ lien_evaluation: "https://x.test/evaluation" }, "fr").lien_evaluation,
+    ).toBe("[Répondre au questionnaire](https://x.test/evaluation)");
+  });
+
   it("traduit le libellé", () => {
     expect(baliserLiens({ lien_direct: "https://x.test/d" }, "en").lien_direct).toBe(
       "[Watch the Forum live](https://x.test/d)",

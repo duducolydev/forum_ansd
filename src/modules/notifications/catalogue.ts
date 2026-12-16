@@ -69,6 +69,12 @@ export const VARIABLES_PARTICIPANT = [
    */
   "lien_direct",
   "lien_programme",
+  /*
+   * L'adresse du questionnaire de satisfaction (16 décembre 2026), fixe elle
+   * aussi : le message d'après-Forum part en envoi groupé, qui ne passe aucune
+   * variable en propre.
+   */
+  "lien_evaluation",
 ] as const;
 
 export const CATALOGUE: Record<string, EntreeCatalogue> = {
@@ -236,6 +242,25 @@ export const CATALOGUE: Record<string, EntreeCatalogue> = {
     destinataire: "participant",
     variables: ["lien_direct", "lien_programme"],
   },
+  /*
+   * Questionnaire de satisfaction (16 décembre 2026).
+   *
+   * Le Forum est passé : ce qu'il reste à en tirer tient dans ce que les
+   * participants voudront bien en dire, et la fenêtre pendant laquelle ils
+   * s'en souviennent est courte. Le message est donc le pendant d'après-Forum
+   * de `thank_you` — un seul bouton, vers `/evaluation`, page publique qui ne
+   * demande ni connexion ni identifiant.
+   *
+   * Aucun envoi automatique, pour la même raison que `thank_you` et
+   * `live_announcement` : c'est le comité qui choisit le jour et le public
+   * depuis « Envoi groupé », une fois les présences arrêtées.
+   */
+  satisfaction_survey: {
+    declenchement:
+      "Aucun envoi automatique : depuis « Envoi groupé », après le Forum, aux participants invités à évaluer l'édition.",
+    destinataire: "participant",
+    variables: ["lien_evaluation"],
+  },
   contact_message: {
     declenchement:
       "À chaque message du formulaire « Nous écrire » ; part vers l'adresse de contact du comité.",
@@ -320,6 +345,7 @@ export const EXEMPLES: Record<string, string> = {
   lien_session: "https://forum2026.ansd.sn/programme/panel-donnees-ouvertes",
   lien_programme: "https://forum2026.ansd.sn/programme",
   lien_direct: "https://forum2026.ansd.sn/direct",
+  lien_evaluation: "https://forum2026.ansd.sn/evaluation",
   lien_newsletter: "https://forum2026.ansd.sn/newsletters/lettre-no3",
   lien_fichier: "https://forum2026.ansd.sn/api/v1/newsletters/xxxxx/fichier",
   date_limite: "15 octobre 2026",
