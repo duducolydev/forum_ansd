@@ -114,6 +114,12 @@ const joursForum = [
   choix("day2", "Mardi 24 novembre", "Tuesday 24 November", "Terça-feira, 24 de novembro"),
   choix("day3", "Mercredi 25 novembre", "Wednesday 25 November", "Quarta-feira, 25 de novembro"),
 ];
+const sansPanel = choix(
+  "none",
+  "Je n’ai suivi aucun panel",
+  "I did not attend any panel",
+  "Não participei em nenhum painel",
+);
 const attentes = [
   choix("learn", "Apprendre / échanger", "Learn / exchange ideas", "Aprender / trocar ideias"),
   choix(
@@ -444,10 +450,6 @@ function Cases({
 }) {
   const langue = lireLangue(useLocale());
   const cocher = (value: string) => {
-    if (nom === "a3") {
-      changer(basculerA3(selection, value));
-      return;
-    }
     changer(
       selection.includes(value)
         ? selection.filter((element) => element !== value)
@@ -504,6 +506,107 @@ function Cases({
   );
 }
 
+/** « Lundi 23 · Panel 1 — … » → « Panel 1 — … », sous l'intitulé de son jour. */
+function sansJour(libelle: string): string {
+  return libelle.split(" · ").slice(1).join(" · ") || libelle;
+}
+
+/**
+ * A3 en deux blocs (17 décembre 2026) : les jours de présence d'abord, puis
+ * les panels de chaque jour coché, rangés sous ce jour. Dans une grille
+ * unique, jours et panels se confondaient. Pour le schéma, rien ne change :
+ * toutes les cases portent `name="a3"`, et `basculerA3` tient la cohérence.
+ */
+function JoursEtPanels({
+  selection,
+  changer,
+}: {
+  selection: string[];
+  changer: (values: string[]) => void;
+}) {
+  const langue = lireLangue(useLocale());
+  const joursCoches = joursForum.filter((jour) => selection.includes(jour.value));
+  const caseA3 = (option: Choix, libelle: string, requis = false) => (
+    <label
+      key={option.value}
+      className="border-border bg-bg-2 text-text-2 has-checked:border-link has-checked:bg-blue-soft flex min-h-10 cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm"
+    >
+      <input
+        type="checkbox"
+        name="a3"
+        value={option.value}
+        checked={selection.includes(option.value)}
+        onChange={() => changer(basculerA3(selection, option.value))}
+        required={requis}
+        className="text-link mt-0.5"
+      />
+      <span>{libelle}</span>
+    </label>
+  );
+
+  return (
+    <fieldset className="border-border bg-surface rounded-xl border p-4">
+      <legend className="text-heading px-1 text-sm font-semibold">
+        <span className="text-accent-text mr-1">a3</span>
+        {selon(langue, {
+          fr: "Quels jours / panels avez-vous suivis ?",
+          en: "Which days / panels did you attend?",
+          pt: "Em que dias / painéis participou?",
+        })}
+        <span aria-hidden className="text-red-700">
+          {" "}
+          *
+        </span>
+      </legend>
+
+      <p className="text-heading mt-2 text-sm font-medium">
+        {selon(langue, {
+          fr: "Jours de présence",
+          en: "Days attended",
+          pt: "Dias de presença",
+        })}
+      </p>
+      <div className="mt-2 grid gap-2 sm:grid-cols-3">
+        {joursForum.map((jour, index) =>
+          caseA3(jour, jour.label[langue], selection.length === 0 && index === 0),
+        )}
+      </div>
+
+      {joursCoches.length === 0 ? (
+        <p className="text-text-3 mt-3 text-sm">
+          {selon(langue, {
+            fr: "Cochez d’abord vos jours de présence : les panels de ces jours s’afficheront.",
+            en: "First tick the days you attended: the panels of those days will then appear.",
+            pt: "Assinale primeiro os dias em que esteve presente: os painéis desses dias aparecerão.",
+          })}
+        </p>
+      ) : (
+        <div className="border-border mt-4 space-y-4 border-t pt-4">
+          {joursCoches.map((jour) => (
+            <div key={jour.value}>
+              <p className="text-heading text-sm font-medium">
+                {selon(langue, {
+                  fr: `Panels — ${jour.label.fr}`,
+                  en: `Panels — ${jour.label.en}`,
+                  pt: `Painéis — ${jour.label.pt}`,
+                })}
+              </p>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {panels
+                  .filter((panel) => jourDuPanel(panel.value) === jour.value)
+                  .map((panel) => caseA3(panel, sansJour(panel.label[langue])))}
+              </div>
+            </div>
+          ))}
+          <div className="grid gap-2 sm:grid-cols-2">
+            {caseA3(sansPanel, sansPanel.label[langue])}
+          </div>
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
 function Note({ children }: { children: Texte }) {
   const langue = lireLangue(useLocale());
   return <p className="text-text-3 text-sm">{children[langue]}</p>;
@@ -537,12 +640,17 @@ export function EvaluationForm() {
   const suitesChoisies = choixPlusieurs.e2 ?? [];
   const paysChoisi = choixUn.a2;
   const aSuiviUnPanel = panelsChoisis.some((value) => value.startsWith("panel"));
-  // Seuls les panels des jours cochés sont proposés : on ne suit pas un panel
-  // du mercredi en n'étant venu que le lundi.
-  const joursCoches = panelsChoisis.filter((value) => value.startsWith("day"));
-  const panelsProposes = panels.filter((panel) =>
-    joursCoches.includes(jourDuPanel(panel.value) ?? ""),
-  );
+  // A3 change : C3 (sessions les plus appréciées) ne garde que les panels
+  // encore suivis.
+  const changerA3 = (values: string[]) =>
+    setChoixPlusieurs((precedent) => {
+      const panelsSuivis = new Set(values.filter((value) => value.startsWith("panel")));
+      return {
+        ...precedent,
+        a3: values,
+        c3: (precedent.c3 ?? []).filter((value) => panelsSuivis.has(value)),
+      };
+    });
   const aucunPanel = a3Repondu && !aSuiviUnPanel;
   const horsSenegal = paysChoisi === "africa" || paysChoisi === "outside";
   const hebergementComite = choixUn.i1 === "committee";
@@ -582,16 +690,7 @@ export function EvaluationForm() {
       selection={choixPlusieurs[nom] ?? []}
       requis={requis}
       maximum={maximum}
-      changer={(values) =>
-        setChoixPlusieurs((precedent) => {
-          const suivant = { ...precedent, [nom]: values };
-          if (nom === "a3") {
-            const panelsSuivis = new Set(values.filter((value) => value.startsWith("panel")));
-            suivant.c3 = (precedent.c3 ?? []).filter((value) => panelsSuivis.has(value));
-          }
-          return suivant;
-        })
-      }
+      changer={(values) => setChoixPlusieurs((precedent) => ({ ...precedent, [nom]: values }))}
     />
   );
   const champNote = (nom: string, titre: Texte) => (
@@ -712,34 +811,7 @@ export function EvaluationForm() {
           ),
           pays,
         )}
-        {champCases(
-          "a3",
-          texte(
-            "Quels jours / panels avez-vous suivis ?",
-            "Which days / panels did you attend?",
-            "Em que dias / painéis participou?",
-          ),
-          [
-            ...joursForum,
-            ...panelsProposes,
-            choix(
-              "none",
-              "Je n’ai suivi aucun panel",
-              "I did not attend any panel",
-              "Não participei em nenhum painel",
-            ),
-          ],
-          true,
-        )}
-        {joursCoches.length === 0 && (
-          <Note>
-            {texte(
-              "Cochez d’abord vos jours de présence : les panels de ces jours s’afficheront.",
-              "First tick the days you attended: the panels of those days will then appear.",
-              "Assinale primeiro os dias em que esteve presente: os painéis desses dias aparecerão.",
-            )}
-          </Note>
-        )}
+        <JoursEtPanels selection={panelsChoisis} changer={changerA3} />
         {champChoix(
           "a4",
           texte(
