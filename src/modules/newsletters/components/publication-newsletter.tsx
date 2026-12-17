@@ -14,21 +14,10 @@ import {
   relancerEnvoiAction,
   supprimerNewsletterAction,
 } from "../actions";
-import type { Lot } from "../repartition";
+import type { Lot } from "@/modules/notifications/repartition";
+import { TablePlan } from "@/modules/notifications/components/table-plan";
+import { ChoixBoites, type BoiteProposee } from "@/modules/notifications/components/choix-boites";
 import { lirePrecis } from "../schema";
-
-export interface BoiteProposee {
-  boite: BoiteEnvoi;
-  libelle: string;
-  sert: string;
-  adresse: string;
-  quota: number;
-  plafond: number;
-  dejaUtilise: number;
-  partageAvec: BoiteEnvoi | null;
-  /** Compte bloqué par son fournisseur : heure de reprise (ISO). */
-  pauseJusqua: string | null;
-}
 
 interface Apercu {
   destinataires: number;
@@ -37,55 +26,6 @@ interface Apercu {
   doublons: BoiteEnvoi[];
   introuvables: string[];
   erreur?: string;
-}
-
-const heureCourte = new Intl.DateTimeFormat("fr-FR", {
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Africa/Dakar",
-});
-
-const jourCourt = new Intl.DateTimeFormat("fr-FR", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Africa/Dakar",
-});
-
-function libelleJour(lot: Lot): string {
-  const quand = jourCourt.format(new Date(lot.debut));
-  return lot.jour === 0 ? `Dès maintenant (${quand})` : `Jour ${lot.jour + 1} — ${quand}`;
-}
-
-/** Plan d'envoi : une ligne par boîte et par jour. */
-export function TablePlan({ lots, libelles }: { lots: Lot[]; libelles: Record<string, string> }) {
-  if (lots.length === 0) return null;
-  return (
-    <div className="border-border overflow-x-auto rounded-lg border">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-border text-text-3 border-b text-left text-xs">
-            <th className="px-3 py-2 font-semibold">Départ</th>
-            <th className="px-3 py-2 font-semibold">Boîte</th>
-            <th className="px-3 py-2 font-semibold">Adresse</th>
-            <th className="px-3 py-2 text-right font-semibold">Messages</th>
-          </tr>
-        </thead>
-        <tbody>
-          {lots.map((lot) => (
-            <tr key={`${lot.jour}-${lot.cle}`} className="border-border border-b last:border-0">
-              <td className="px-3 py-2">{libelleJour(lot)}</td>
-              <td className="px-3 py-2">{libelles[lot.boite] ?? lot.boite}</td>
-              <td className="text-text-2 px-3 py-2">{lot.adresse}</td>
-              <td className="px-3 py-2 text-right tabular-nums">{lot.nombre}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
 }
 
 /**
@@ -333,44 +273,13 @@ export function PublicationNewsletter({
           </div>
         </fieldset>
 
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-heading mb-1 text-sm font-semibold">Boîtes d&apos;envoi</legend>
-          <span className="text-text-3 text-xs">
-            Les participants sont répartis entre les boîtes cochées, chacune dans la limite de son
-            quota du jour ; le surplus part les jours suivants. 20 % de chaque quota restent
-            réservés aux autres courriels (connexions, badges, confirmations).
-          </span>
-          <div className="flex flex-col gap-2">
-            {boites.map((boite) => (
-              <label key={boite.boite} className="text-text-2 flex items-start gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="mt-0.5 size-4"
-                  checked={choixBoites.includes(boite.boite)}
-                  onChange={(e) =>
-                    setChoixBoites((avant) => basculer(avant, boite.boite, e.target.checked))
-                  }
-                />
-                <span>
-                  <strong className="text-heading">{boite.libelle}</strong> — {boite.adresse}
-                  <span className="text-text-3 block text-xs">
-                    {boite.dejaUtilise} / {boite.quota} envois sur 24 h · jusqu&apos;à{" "}
-                    {boite.plafond} par jour pour la newsletter · sert aussi : {boite.sert}
-                    {boite.partageAvec &&
-                      ` · même compte que « ${libelles[boite.partageAvec]} » : pas de capacité en plus`}
-                  </span>
-                  {boite.pauseJusqua && (
-                    <span className="text-danger-text block text-xs font-semibold">
-                      Bloquée par le fournisseur jusqu&apos;à{" "}
-                      {heureCourte.format(new Date(boite.pauseJusqua))} : ses messages attendront la
-                      reprise.
-                    </span>
-                  )}
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <ChoixBoites
+          pour="la newsletter"
+          aide="Les participants sont répartis entre les boîtes cochées, chacune dans la limite de son quota du jour ; le surplus part les jours suivants. 20 % de chaque quota restent réservés aux autres courriels (connexions, badges, confirmations)."
+          boites={boites}
+          choix={choixBoites}
+          onChange={(boite, coche) => setChoixBoites((avant) => basculer(avant, boite, coche))}
+        />
 
         <div className="flex flex-col gap-2" aria-live="polite">
           {calcul && !apercu && <p className="text-text-3 text-sm">Calcul de l&apos;envoi…</p>}

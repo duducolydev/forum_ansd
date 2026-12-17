@@ -5,6 +5,7 @@ import { can } from "@/lib/rbac";
 import { prisma } from "@/lib/db";
 import { getActiveEdition } from "@/lib/edition";
 import { listTemplates } from "@/modules/notifications/service";
+import { boitesDisponibles } from "@/modules/notifications/capacite";
 import { STATUS_LABELS } from "@/modules/participants/components/status-badge";
 import { BulkSendForm } from "@/modules/notifications/components/bulk-send-form";
 
@@ -17,7 +18,7 @@ export default async function BulkSendPage() {
   }
 
   const edition = await getActiveEdition();
-  const [templates, categories, countries] = await Promise.all([
+  const [templates, categories, countries, boites] = await Promise.all([
     listTemplates(edition.id),
     prisma.participantCategory.findMany({
       where: { editionId: edition.id, isActive: true },
@@ -30,6 +31,7 @@ export default async function BulkSendPage() {
       distinct: ["country"],
       orderBy: { country: "asc" },
     }),
+    boitesDisponibles(),
   ]);
 
   return (
@@ -49,6 +51,17 @@ export default async function BulkSendPage() {
         categories={categories}
         statuses={Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))}
         countries={countries.map((row) => row.country)}
+        boites={boites.map((boite) => ({
+          boite: boite.boite,
+          libelle: boite.libelle,
+          sert: boite.sert,
+          adresse: boite.adresse,
+          quota: boite.quota,
+          plafond: boite.plafond,
+          dejaUtilise: boite.dejaUtilise,
+          partageAvec: boite.partageAvec,
+          pauseJusqua: boite.pauseJusqua,
+        }))}
       />
     </div>
   );

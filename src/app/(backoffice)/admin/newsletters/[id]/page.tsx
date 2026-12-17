@@ -8,14 +8,13 @@ import { BOITES } from "@/lib/mail";
 import { getActiveEdition } from "@/lib/edition";
 import { STATUS_LABELS } from "@/modules/participants/components/status-badge";
 import { aUnCorps, trouverNewsletter, urlFichier } from "@/modules/newsletters/service";
-import { avancementEnvoi, boitesDisponibles, lireEtatEnvoi } from "@/modules/newsletters/envoi";
+import { avancementEnvoi, lireEtatEnvoi } from "@/modules/newsletters/envoi";
+import { boitesDisponibles } from "@/modules/notifications/capacite";
 import { ArretEnvoi } from "@/modules/newsletters/components/arret-envoi";
 import { lireAudience, STATUTS_NEWSLETTER } from "@/modules/newsletters/schema";
 import { FormulaireNewsletter } from "@/modules/newsletters/components/formulaire-newsletter";
-import {
-  PublicationNewsletter,
-  TablePlan,
-} from "@/modules/newsletters/components/publication-newsletter";
+import { PublicationNewsletter } from "@/modules/newsletters/components/publication-newsletter";
+import { TablePlan } from "@/modules/notifications/components/table-plan";
 
 export const dynamic = "force-dynamic";
 

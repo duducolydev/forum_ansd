@@ -7,6 +7,7 @@ import { audit } from "@/lib/audit";
 import type { Actor } from "@/modules/participants/service";
 import { bulkWhere, sendTemplatedEmail, type BulkFilter } from "./service";
 import { BOITE_PAR_MODELE, boitePourModele } from "./boites";
+import { planifierEnvoi, type CompteEnvoi, type Lot, type Reservation } from "./repartition";
 
 export interface NotificationJobPayload {
   editionId: string;
@@ -279,8 +280,19 @@ export async function enqueueBulk(options: {
    * légitime, et ce n'est pas au code d'en décider.
    */
   exclureDejaRecu?: boolean;
+  /**
+   * Boîtes retenues pour cet envoi (16 décembre 2026).
+   *
+   * Vide, le modèle décide seul comme avant. Renseignées, les destinataires
+   * sont répartis entre ces comptes, chacun dans la limite de son quota du
+   * jour, le surplus programmé les jours suivants — exactement ce que fait la
+   * newsletter, et par le même module (`repartition.ts`).
+   */
+  comptes?: CompteEnvoi[];
+  /** Ce que d'autres envois ont déjà promis à ces comptes (newsletters en vol). */
+  reservations?: Reservation[];
   actor: Actor;
-}): Promise<{ campaignId: string; queued: number; exclus: number }> {
+}): Promise<{ campaignId: string; queued: number; exclus: number; lots: Lot[]; jours: number }> {
   const campaignId = crypto.randomUUID();
   const baseUrl = process.env.PUBLIC_BASE_URL ?? "http://localhost:3000";
 
@@ -320,6 +332,31 @@ export async function enqueueBulk(options: {
    * vont ensemble.
    */
   const depart = new Date();
+
+  /*
+   * Deux régimes, et le second est celui que le BackOffice emprunte depuis le
+   * 16 décembre 2026.
+   *
+   * - **Sans boîtes choisies** : la boîte du modèle (`boites.ts`), et la
+   *   cadence seule. C'est ce que faisaient tous les appels jusqu'ici — un
+   *   envoi groupé de badges doit sortir par le compte des badges, dont le
+   *   quota est dimensionné pour. Le repli reste la campagne, et non le défaut
+   *   transactionnel de `boitePourModele` : un modèle créé en base sans passer
+   *   par le catalogue, envoyé **en nombre**, a toutes les propriétés d'une
+   *   campagne et aucune de celles d'un code de connexion.
+   * - **Avec boîtes choisies** : la répartition de la newsletter, qui sait
+   *   tenir mille destinataires là où un seul compte Gmail s'arrête à cinq
+   *   cents. C'est ce qui rend possible le questionnaire de satisfaction à
+   *   tous les participants.
+   */
+  const plan = options.comptes?.length
+    ? planifierEnvoi(recipients.length, options.comptes, depart, {
+        envoisParMinute: ENVOIS_PAR_MINUTE,
+        reservations: options.reservations,
+      })
+    : null;
+  const boiteDuModele = BOITE_PAR_MODELE[options.templateKey] ?? "campagne";
+
   await enqueueNotifications(
     recipients.map((recipient, index) => ({
       payload: {
@@ -327,15 +364,7 @@ export async function enqueueBulk(options: {
         templateKey: options.templateKey,
         to: recipient.email,
         participantId: recipient.id,
-        // La boîte du modèle (`boites.ts`), et non plus la campagne pour tout
-        // ce qui part en nombre : un envoi groupé de badges doit sortir par le
-        // compte des badges, dont le quota est dimensionné pour.
-        //
-        // Le repli reste la campagne — et non le défaut transactionnel de
-        // `boitePourModele` : un modèle créé en base sans passer par le
-        // catalogue, envoyé **en nombre**, a toutes les propriétés d'une
-        // campagne et aucune de celles d'un code de connexion.
-        boite: BOITE_PAR_MODELE[options.templateKey] ?? "campagne",
+        boite: plan ? plan.affectations[index]!.boite : boiteDuModele,
         variables: {
           prenom: recipient.firstName,
           nom: recipient.lastName,
@@ -347,7 +376,7 @@ export async function enqueueBulk(options: {
         },
       },
       idempotencyKey: `bulk-${campaignId}-${recipient.id}`,
-      runAt: momentEnvoi(index, depart),
+      runAt: plan ? plan.affectations[index]!.runAt : momentEnvoi(index, depart),
     })),
   );
 
@@ -364,6 +393,10 @@ export async function enqueueBulk(options: {
       recipients: recipients.length,
       exclus: tous.length - recipients.length,
       cadence: ENVOIS_PAR_MINUTE,
+      // Quelle boîte a porté combien, et sur combien de jours : c'est ce qu'on
+      // relit le jour où l'on cherche pourquoi un message est parti si tard.
+      boites: plan ? plan.lots : [{ boite: boiteDuModele, nombre: recipients.length }],
+      jours: plan?.jours ?? 1,
     },
   });
 
@@ -371,5 +404,7 @@ export async function enqueueBulk(options: {
     campaignId,
     queued: recipients.length,
     exclus: tous.length - recipients.length,
+    lots: plan?.lots ?? [],
+    jours: plan?.jours ?? (recipients.length > 0 ? 1 : 0),
   };
 }

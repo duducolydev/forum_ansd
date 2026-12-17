@@ -1,11 +1,11 @@
 import { Prisma } from "@prisma/client";
 import { LANGUES, lireLangue, traduire } from "@/lib/langue";
 import { ENVOIS_PAR_MINUTE } from "@/lib/cadence-envoi";
-import { BOITES, compteBoite, quotaJourBoite, type BoiteEnvoi } from "@/lib/mail";
+import { type BoiteEnvoi } from "@/lib/mail";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
-import { enqueueNotifications, pausesComptes } from "@/modules/notifications/jobs";
-import { boitePourModele } from "@/modules/notifications/boites";
+import { enqueueNotifications } from "@/modules/notifications/jobs";
+import { boitesDisponibles, type BoiteDisponible } from "@/modules/notifications/capacite";
 import type { Actor } from "@/modules/participants/service";
 import {
   planifierEnvoi,
@@ -13,7 +13,7 @@ import {
   type CompteEnvoi,
   type Lot,
   type Reservation,
-} from "./repartition";
+} from "@/modules/notifications/repartition";
 import { NewsletterRuleError, type Ciblage } from "./schema";
 import { publierNewsletter, urlFichier } from "./service";
 
@@ -30,82 +30,6 @@ import { publierNewsletter, urlFichier } from "./service";
  * (`repartition.ts`) : chaque compte dans la limite de son quota du jour, le
  * reste programmé les jours suivants.
  */
-
-/**
- * Part du quota quotidien laissée aux autres envois.
- *
- * La boîte des accès porte aussi les liens de connexion et les badges, celle de
- * la participation les confirmations : une newsletter ne doit pas les assécher.
- */
-export const RESERVE_QUOTA = 0.2;
-
-/** Statuts du journal qui ont consommé du quota. Un échec n'a rien coûté. */
-const STATUTS_CONSOMMES = ["QUEUED", "SENT", "BOUNCED"] as const;
-
-export interface BoiteDisponible {
-  boite: BoiteEnvoi;
-  libelle: string;
-  sert: string;
-  cle: string;
-  adresse: string;
-  quota: number;
-  plafond: number;
-  dejaUtilise: number;
-  /** Boîte repliée sur le compte d'une autre : sa capacité n'est pas en plus. */
-  partageAvec: BoiteEnvoi | null;
-  /** Compte bloqué par son fournisseur : heure de reprise (ISO), sinon `null`. */
-  pauseJusqua: string | null;
-}
-
-/**
- * Messages partis sur vingt-quatre heures, par compte.
- *
- * Les lignes antérieures au 25 novembre n'ont pas de boîte : elle se déduit
- * alors du modèle, ce qui est juste sauf pour les rares envois qui forçaient la
- * leur.
- */
-async function consommationParCompte(): Promise<Map<string, number>> {
-  const depuis = new Date(Date.now() - 24 * 3600_000);
-  const lignes = await prisma.notificationLog.groupBy({
-    by: ["boite", "templateKey"],
-    where: { createdAt: { gte: depuis }, status: { in: [...STATUTS_CONSOMMES] } },
-    _count: { _all: true },
-  });
-
-  const parCompte = new Map<string, number>();
-  for (const ligne of lignes) {
-    const boite = (ligne.boite as BoiteEnvoi | null) ?? boitePourModele(ligne.templateKey);
-    const cle = compteBoite(boite in BOITES ? boite : "transactionnel").cle;
-    parCompte.set(cle, (parCompte.get(cle) ?? 0) + ligne._count._all);
-  }
-  return parCompte;
-}
-
-/** Les boîtes, leur compte réel, leur quota et ce qu'elles ont déjà envoyé. */
-export async function boitesDisponibles(): Promise<BoiteDisponible[]> {
-  const consommation = await consommationParCompte();
-  const pauses = pausesComptes();
-  const vues = new Map<string, BoiteEnvoi>();
-
-  return (Object.keys(BOITES) as BoiteEnvoi[]).map((boite) => {
-    const { cle, adresse } = compteBoite(boite);
-    const quota = quotaJourBoite(boite);
-    const partageAvec = vues.get(cle) ?? null;
-    if (!partageAvec) vues.set(cle, boite);
-    return {
-      boite,
-      libelle: BOITES[boite].libelle,
-      sert: BOITES[boite].sert,
-      cle,
-      adresse,
-      quota,
-      plafond: Math.floor(quota * (1 - RESERVE_QUOTA)),
-      dejaUtilise: consommation.get(cle) ?? 0,
-      partageAvec,
-      pauseJusqua: pauses.get(cle) ?? null,
-    };
-  });
-}
 
 /** Plan d'envoi enregistré avec une newsletter. */
 export function lireLots(brut: unknown): Lot[] {
@@ -167,6 +91,22 @@ export function lireEtatEnvoi(
 }
 
 /** Lots des autres newsletters encore en cours ou à venir, à déduire des capacités. */
+/**
+ * Ce que les newsletters en vol ont déjà promis aux comptes (16 décembre 2026).
+ *
+ * Exporté pour l'**envoi groupé**, qui partage les mêmes boîtes : sans cela, il
+ * planifierait sur une capacité qu'une newsletter programmée a déjà retenue, et
+ * les deux se marcheraient dessus le lendemain.
+ *
+ * C'est l'appelant — l'action du BackOffice — qui fait le rapprochement et
+ * passe le résultat au planificateur : le module des notifications ignore ce
+ * qu'est une newsletter, et doit continuer de l'ignorer.
+ */
+export function reservationsNewsletters(editionId: string): Promise<Reservation[]> {
+  // Aucune newsletter à exclure : on les veut toutes.
+  return reservationsEnCours(editionId, "");
+}
+
 async function reservationsEnCours(editionId: string, saufId: string): Promise<Reservation[]> {
   const depuis = new Date(Date.now() - 24 * 3600_000);
   const autres = await prisma.newsletter.findMany({

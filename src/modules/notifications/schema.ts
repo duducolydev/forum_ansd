@@ -19,6 +19,19 @@ export const bulkSendSchema = z.object({
   country: z.string().optional().or(z.literal("")),
   /** Reprise d'une campagne interrompue : ne pas servir deux fois (17 nov. 2026). */
   exclureDejaRecu: z.coerce.boolean().optional(),
+  /**
+   * Boîtes d'envoi retenues (16 décembre 2026), comme pour une newsletter.
+   *
+   * Vide, le modèle décide seul : c'est le comportement d'avant, et celui des
+   * campagnes qui n'ont pas à sortir d'une boîte en particulier. Dès qu'une
+   * case est cochée, les destinataires sont répartis entre ces comptes, chacun
+   * dans la limite de son quota — ce qui seul permet d'écrire à tous les
+   * participants, un compte Gmail s'arrêtant à cinq cents par jour.
+   */
+  boites: z
+    .array(z.enum(["transactionnel", "campagne", "acces", "inscription", "participation"]))
+    .max(5)
+    .default([]),
 });
 
 export type BulkSendInput = z.infer<typeof bulkSendSchema>;

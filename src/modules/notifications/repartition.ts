@@ -1,14 +1,19 @@
 import type { BoiteEnvoi } from "@/lib/mail";
 
 /**
- * Répartition d'un envoi de newsletter entre les boîtes (25 novembre 2026).
+ * Répartition d'un envoi en nombre entre les boîtes (25 novembre 2026).
+ *
+ * Écrit pour la newsletter, partagé depuis le 16 décembre 2026 avec l'envoi
+ * groupé du BackOffice, qui pose exactement le même problème : d'où le
+ * déplacement de `newsletters/` vers `notifications/`, à côté de la carte des
+ * boîtes et de la file qui s'en sert.
  *
  * ## Le problème
  *
  * Un compte Gmail ordinaire envoie cinq cents messages par vingt-quatre heures
- * glissantes. Les inscrits du Forum sont plus nombreux : une newsletter
- * envoyée par une seule boîte s'arrêterait au cinq-centième, et le reste
- * tomberait en `550-5.4.5`, comme les rappels du 17 novembre.
+ * glissantes. Les inscrits du Forum sont plus nombreux : un envoi parti d'une
+ * seule boîte s'arrêterait au cinq-centième, et le reste tomberait en
+ * `550-5.4.5`, comme les rappels du 17 novembre.
  *
  * ## La réponse
  *
@@ -22,7 +27,7 @@ import type { BoiteEnvoi } from "@/lib/mail";
  * rythme que Google tolère.
  *
  * Module **pur** : ni base ni SMTP. Ce qu'un compte a déjà consommé lui est
- * fourni par l'appelant (`envoi.ts`), qui le lit dans le journal.
+ * fourni par l'appelant (`capacite.ts`), qui le lit dans le journal.
  */
 
 /** Un compte d'envoi, tel que la répartition le voit. */
@@ -39,7 +44,7 @@ export interface CompteEnvoi {
   dejaUtilise: number;
 }
 
-/** Envois déjà programmés par une autre newsletter, à déduire des capacités. */
+/** Envois déjà programmés par ailleurs, à déduire des capacités. */
 export interface Reservation {
   cle: string;
   debut: Date;
@@ -81,7 +86,7 @@ export function debutJour(depart: Date, jour: number): Date {
   return jour === 0 ? depart : new Date(depart.getTime() + jour * JOUR_MS + MARGE_JOUR_MS);
 }
 
-/** Ce que les autres newsletters ont déjà programmé sur ce compte autour de ce moment. */
+/** Ce qui est déjà programmé sur ce compte autour de ce moment. */
 function reserve(reservations: Reservation[], cle: string, debut: Date): number {
   return reservations
     .filter(

@@ -4,6 +4,9 @@ import { useActionState, useState } from "react";
 import { sendBulkAction, type NotificationActionState } from "../actions";
 import { Eye, Send } from "lucide-react";
 import { Bouton } from "@/components/ui/bouton";
+import type { BoiteEnvoi } from "@/lib/mail";
+import { TablePlan } from "./table-plan";
+import { ChoixBoites, type BoiteProposee } from "./choix-boites";
 
 const initialState: NotificationActionState = {};
 
@@ -12,9 +15,11 @@ interface Props {
   categories: { id: string; labelFr: string }[];
   statuses: { value: string; label: string }[];
   countries: string[];
+  /** Boîtes d'envoi proposées (16 décembre 2026), comme pour une newsletter. */
+  boites: BoiteProposee[];
 }
 
-export function BulkSendForm({ templates, categories, statuses, countries }: Props) {
+export function BulkSendForm({ templates, categories, statuses, countries, boites }: Props) {
   const [state, formAction, pending] = useActionState(sendBulkAction, initialState);
 
   /**
@@ -33,8 +38,21 @@ export function BulkSendForm({ templates, categories, statuses, countries }: Pro
 
   const [exclureDejaRecu, setExclureDejaRecu] = useState(false);
 
+  /*
+   * Aucune boîte cochée au départ : le modèle décide seul, comme avant le
+   * 16 décembre 2026. C'est le bon défaut — un envoi groupé de badges doit
+   * sortir par le compte des badges sans qu'on ait à y penser. Les cocher sert
+   * au cas inverse : un envoi plus gros que ce qu'une seule boîte peut porter.
+   */
+  const [choixBoites, setChoixBoites] = useState<BoiteEnvoi[]>([]);
+  const libelles = Object.fromEntries(boites.map((b) => [b.boite, b.libelle]));
+
   function set(name: keyof typeof filters) {
     return (value: string) => setFilters((current) => ({ ...current, [name]: value }));
+  }
+
+  function basculerBoite(boite: BoiteEnvoi, coche: boolean) {
+    setChoixBoites((avant) => (coche ? [...avant, boite] : avant.filter((b) => b !== boite)));
   }
 
   return (
@@ -110,6 +128,27 @@ export function BulkSendForm({ templates, categories, statuses, countries }: Pro
           </span>
         </label>
 
+        <ChoixBoites
+          legende={
+            <>
+              Boîtes d&apos;envoi <span className="text-text-3 font-normal">(facultatif)</span>
+            </>
+          }
+          pour="un envoi groupé"
+          aide={
+            <>
+              Aucune cochée : le message part par la boîte prévue pour son modèle. Cochez-en une ou
+              plusieurs pour imposer le départ : les destinataires sont alors répartis entre elles,
+              chacune dans la limite de son quota du jour, et le surplus part les jours suivants. 20
+              % de chaque quota restent réservés aux autres courriels (connexions, badges,
+              confirmations).
+            </>
+          }
+          boites={boites}
+          choix={choixBoites}
+          onChange={basculerBoite}
+        />
+
         <p className="text-text-3 text-sm">
           Chaque destinataire reçoit le message dans sa langue (`Participant.locale`). Les variables
           <code className="bg-bg-3 mx-1 rounded px-1 py-0.5 text-xs">prenom</code>,
@@ -159,7 +198,22 @@ export function BulkSendForm({ templates, categories, statuses, countries }: Pro
               )}
             </ul>
           )}
-          {state.preview.total === 0 ? (
+          {state.preview.doublons.length > 0 && (
+            <p className="text-warn-text text-xs">
+              {state.preview.doublons.map((b) => libelles[b] ?? b).join(", ")} : même compte
+              qu&apos;une autre boîte cochée, sans effet sur la capacité.
+            </p>
+          )}
+          {state.preview.jours > 1 && (
+            <p className="text-text-2 text-sm">
+              Envoi étalé sur {state.preview.jours} jour(s), le temps que les quotas se libèrent.
+            </p>
+          )}
+          <TablePlan lots={state.preview.lots} libelles={libelles} />
+
+          {state.preview.erreur ? (
+            <p className="text-danger-text text-sm">{state.preview.erreur}</p>
+          ) : state.preview.total === 0 ? (
             <p className="text-warn-text text-sm">
               Aucun destinataire ne correspond : ajustez les filtres.
             </p>
@@ -205,6 +259,10 @@ function ConfirmForm({ preview }: { preview: NonNullable<NotificationActionState
         name="exclureDejaRecu"
         value={preview.filter.exclureDejaRecu ? "1" : ""}
       />
+      {/* Les boîtes vues à l'aperçu, et elles seules : c'est ce plan-là qu'on confirme. */}
+      {preview.boites.map((boite) => (
+        <input key={boite} type="hidden" name="boites" value={boite} />
+      ))}
       <Bouton
         ton="principal"
         icone={Send}
