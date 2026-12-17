@@ -5,6 +5,7 @@ import { useLocale } from "next-intl";
 import Link from "next/link";
 import { lireLangue, selon, type Langue } from "@/lib/langue";
 import { envoyerEvaluationAction } from "../actions";
+import { basculerA3, jourDuPanel } from "../schema";
 
 type Texte = Record<Langue, string>;
 type Choix = { value: string; label: Texte };
@@ -443,19 +444,15 @@ function Cases({
 }) {
   const langue = lireLangue(useLocale());
   const cocher = (value: string) => {
-    if (selection.includes(value)) {
-      changer(selection.filter((element) => element !== value));
+    if (nom === "a3") {
+      changer(basculerA3(selection, value));
       return;
     }
-    let suite = [...selection, value];
-    if (nom === "a3") {
-      if (value === "none") {
-        suite = [...suite.filter((element) => element.startsWith("day")), "none"];
-      } else if (value.startsWith("panel")) {
-        suite = suite.filter((element) => element !== "none");
-      }
-    }
-    changer(suite);
+    changer(
+      selection.includes(value)
+        ? selection.filter((element) => element !== value)
+        : [...selection, value],
+    );
   };
 
   return (
@@ -540,6 +537,12 @@ export function EvaluationForm() {
   const suitesChoisies = choixPlusieurs.e2 ?? [];
   const paysChoisi = choixUn.a2;
   const aSuiviUnPanel = panelsChoisis.some((value) => value.startsWith("panel"));
+  // Seuls les panels des jours cochés sont proposés : on ne suit pas un panel
+  // du mercredi en n'étant venu que le lundi.
+  const joursCoches = panelsChoisis.filter((value) => value.startsWith("day"));
+  const panelsProposes = panels.filter((panel) =>
+    joursCoches.includes(jourDuPanel(panel.value) ?? ""),
+  );
   const aucunPanel = a3Repondu && !aSuiviUnPanel;
   const horsSenegal = paysChoisi === "africa" || paysChoisi === "outside";
   const hebergementComite = choixUn.i1 === "committee";
@@ -718,7 +721,7 @@ export function EvaluationForm() {
           ),
           [
             ...joursForum,
-            ...panels,
+            ...panelsProposes,
             choix(
               "none",
               "Je n’ai suivi aucun panel",
@@ -727,6 +730,15 @@ export function EvaluationForm() {
             ),
           ],
           true,
+        )}
+        {joursCoches.length === 0 && (
+          <Note>
+            {texte(
+              "Cochez d’abord vos jours de présence : les panels de ces jours s’afficheront.",
+              "First tick the days you attended: the panels of those days will then appear.",
+              "Assinale primeiro os dias em que esteve presente: os painéis desses dias aparecerão.",
+            )}
+          </Note>
         )}
         {champChoix(
           "a4",
@@ -752,7 +764,10 @@ export function EvaluationForm() {
           "Organização e logística",
         )}
       >
-        {B.map(([nom, titre]) => champNote(nom, titre))}
+        {/* B8, l'interprétation, ne concerne que les non-francophones (schema.ts). */}
+        {B.filter(([nom]) => nom !== "b8" || langue !== "fr").map(([nom, titre]) =>
+          champNote(nom, titre),
+        )}
       </Section>
 
       <Section id="C" titre={texte("Contenu du Forum", "Forum content", "Conteúdo do Fórum")}>

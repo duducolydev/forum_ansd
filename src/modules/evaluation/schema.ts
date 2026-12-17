@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LANGUES, lireLangue } from "@/lib/langue";
 
 const score = z.enum(["1", "2", "3", "4", "5"]);
 const scoreOptionnelle = score.optional();
@@ -26,6 +27,50 @@ const panels = [
 ] as const;
 const jours = ["day1", "day2", "day3"] as const;
 
+/**
+ * Le jour de chaque panel (17 décembre 2026).
+ *
+ * A3 mêle jours et panels dans une même question : sans ce lien, on pouvait
+ * déclarer n'être venu que le lundi et cocher un panel du mercredi. Le
+ * formulaire n'affiche donc que les panels des jours cochés, et le schéma
+ * refuse un panel dont le jour ne l'est pas.
+ */
+const JOUR_DU_PANEL: Record<(typeof panels)[number], (typeof jours)[number]> = {
+  panel1: "day1",
+  panel2: "day1",
+  panel3: "day1",
+  panel4: "day2",
+  panel5: "day2",
+  panel6: "day2",
+  panel7: "day3",
+  panel8: "day3",
+  panel9: "day3",
+};
+
+/** Le jour d'un panel, `undefined` pour tout autre choix de A3. */
+export function jourDuPanel(valeur: string): string | undefined {
+  return (JOUR_DU_PANEL as Record<string, string>)[valeur];
+}
+
+/**
+ * A3 après un clic sur `valeur` : décocher un jour retire ses panels, « aucun
+ * panel » retire les panels, et un panel retire « aucun panel ». Pure, pour
+ * être partagée par le formulaire et vérifiée sans navigateur.
+ */
+export function basculerA3(selection: readonly string[], valeur: string): string[] {
+  if (selection.includes(valeur)) {
+    const reste = selection.filter((element) => element !== valeur);
+    return valeur.startsWith("day")
+      ? reste.filter((element) => jourDuPanel(element) !== valeur)
+      : reste;
+  }
+  if (valeur === "none")
+    return [...selection.filter((element) => element.startsWith("day")), "none"];
+  if (valeur.startsWith("panel"))
+    return [...selection.filter((element) => element !== "none"), valeur];
+  return [...selection, valeur];
+}
+
 const answersSchema = z
   .object({
     a0: z.array(z.enum(["participant", "speaker", "exhibitor"])).min(1),
@@ -52,7 +97,8 @@ const answersSchema = z
     b5: score,
     b6: score,
     b7: score,
-    b8: score,
+    // Interprétation : seuls les non-francophones la notent — voir plus bas.
+    b8: scoreOptionnelle,
     c1: scoreOptionnelle,
     c2: scoreOptionnelle,
     c3: z.array(z.enum(panels)).max(3).optional(),
@@ -93,6 +139,8 @@ const answersSchema = z
     i7: scoreOptionnelle,
     i8: scoreOptionnelle,
     i9: z.enum(["too_far", "acceptable", "ideal"]).optional(),
+    /** Langue du formulaire, lue dans le champ caché `locale`. Pas une réponse. */
+    langue: z.enum(LANGUES),
   })
   .superRefine((answers, context) => {
     const demander = (actif: boolean, noms: string[], valeurs: unknown[]) => {
@@ -115,6 +163,25 @@ const answersSchema = z
         message: "« Aucun panel » ne peut pas être combiné avec un panel suivi.",
       });
     }
+
+    const joursCoches = new Set<string>(answers.a3.filter((value) => value.startsWith("day")));
+    const panelHorsJour = answers.a3.some((value) => {
+      const jour = jourDuPanel(value);
+      return jour !== undefined && !joursCoches.has(jour);
+    });
+    if (panelHorsJour) {
+      context.addIssue({
+        code: "custom",
+        path: ["a3"],
+        message: "Un panel suivi doit appartenir à un jour coché.",
+      });
+    }
+
+    // Interprétation (17 décembre 2026) : la question ne concerne que les
+    // participants non francophones. Faute de question sur la langue de
+    // travail, c'est la langue dans laquelle le formulaire est rempli qui en
+    // tient lieu.
+    demander(answers.langue !== "fr", ["b8"], [answers.b8]);
 
     demander(answers.a1 === "other", ["a1Other"], [answers.a1Other]);
     demander(answers.a4 === "other", ["a4Other"], [answers.a4Other]);
@@ -199,11 +266,12 @@ const answersSchema = z
       delete answers.i6;
       delete answers.i9;
     }
+    if (answers.langue === "fr") delete answers.b8;
     if (answers.a1 !== "other") delete answers.a1Other;
     if (answers.a4 !== "other") delete answers.a4Other;
     if (!answers.e2.includes("other")) delete answers.e2Other;
 
-    const { f3Name, f3Email, ...reponses } = answers;
+    const { f3Name, f3Email, langue: _langue, ...reponses } = answers;
     return {
       answers: reponses,
       name: f3Name ?? null,
@@ -272,6 +340,7 @@ export function lireReponsesFormulaire(formData: FormData) {
     const value = formData.get(field);
     if (value !== null) raw[field] = String(value);
   }
+  raw.langue = lireLangue(formData.get("locale"));
   return answersSchema.safeParse(raw);
 }
 

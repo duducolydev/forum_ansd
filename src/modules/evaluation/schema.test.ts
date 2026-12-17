@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lireReponsesFormulaire } from "./schema";
+import { basculerA3, lireReponsesFormulaire } from "./schema";
 
 function reponsesBase(): FormData {
   const data = new FormData();
@@ -49,14 +49,16 @@ describe("questionnaire d'évaluation", () => {
 
   it("exige les évaluations des panels quand un panel a été suivi", () => {
     const data = reponsesBase();
-    data.set("a3", "panel1");
+    data.set("a3", "day1");
+    data.append("a3", "panel1");
 
     expect(lireReponsesFormulaire(data).success).toBe(false);
   });
 
   it("limite les sessions appréciées aux panels suivis", () => {
     const data = reponsesBase();
-    data.set("a3", "panel1");
+    data.set("a3", "day1");
+    data.append("a3", "panel1");
     data.set("c1", "4");
     data.set("c2", "4");
     data.set("c3", "panel1");
@@ -144,5 +146,59 @@ describe("questionnaire d'évaluation", () => {
     data.append("a3", "panel1");
 
     expect(lireReponsesFormulaire(data).success).toBe(false);
+  });
+
+  it("refuse un panel dont le jour n'est pas coché", () => {
+    const data = reponsesBase();
+    for (const [champ, valeur] of [
+      ["c1", "4"],
+      ["c2", "4"],
+      ["c6", "balanced"],
+      ["c7", "4"],
+    ]) {
+      data.set(champ, valeur);
+    }
+    data.set("a3", "day1");
+    data.append("a3", "panel7");
+
+    expect(lireReponsesFormulaire(data).success).toBe(false);
+
+    data.append("a3", "day3");
+    expect(lireReponsesFormulaire(data).success).toBe(true);
+  });
+
+  it("retire les panels d'un jour décoché, et tient « aucun panel » à l'écart des panels", () => {
+    const selection = ["day1", "panel1", "day3", "panel7", "panel8"];
+
+    expect(basculerA3(selection, "day3")).toEqual(["day1", "panel1"]);
+    expect(basculerA3(selection, "panel8")).toEqual(["day1", "panel1", "day3", "panel7"]);
+    expect(basculerA3(selection, "none")).toEqual(["day1", "day3", "none"]);
+    expect(basculerA3(["day2", "none"], "panel4")).toEqual(["day2", "panel4"]);
+    expect(basculerA3(["day2"], "day1")).toEqual(["day2", "day1"]);
+  });
+
+  it("ne demande l'interprétation qu'aux répondants non francophones", () => {
+    const francais = reponsesBase();
+    francais.delete("b8");
+    const parsed = lireReponsesFormulaire(francais);
+    expect(parsed.success).toBe(true);
+
+    francais.set("b8", "3");
+    const note = lireReponsesFormulaire(francais);
+    expect(note.success).toBe(true);
+    if (!note.success) return;
+    expect(note.data.answers).not.toHaveProperty("b8");
+    expect(note.data.answers).not.toHaveProperty("langue");
+
+    const anglais = reponsesBase();
+    anglais.set("locale", "en");
+    anglais.delete("b8");
+    expect(lireReponsesFormulaire(anglais).success).toBe(false);
+
+    anglais.set("b8", "4");
+    const retenue = lireReponsesFormulaire(anglais);
+    expect(retenue.success).toBe(true);
+    if (!retenue.success) return;
+    expect(retenue.data.answers).toMatchObject({ b8: "4" });
   });
 });
