@@ -46,7 +46,7 @@ function soumissionValide() {
   for (const [key, answers] of Object.entries(values)) {
     answers.forEach((answer) => data.append(key, answer));
   }
-  const parsed = lireReponsesFormulaire(data);
+  const parsed = lireReponsesFormulaire(data, { jours: [], panels: [] });
   if (!parsed.success) throw new Error("Fixture d'évaluation invalide.");
   return parsed.data;
 }

@@ -1,5 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { basculerA3, lireReponsesFormulaire } from "./schema";
+import { basculerA3, construireProgramme } from "./programme";
+import { lireReponsesFormulaire as lire } from "./schema";
+
+/*
+ * Programme de test : trois jours, trois panels par jour, comme FID-2026.
+ * Depuis le 22 décembre 2026, jours et panels viennent de l'édition et de son
+ * programme (`programme.ts`), et non plus de listes écrites en dur.
+ */
+const programme = construireProgramme(
+  {
+    startDate: new Date("2026-11-23T00:00:00.000Z"),
+    endDate: new Date("2026-11-25T00:00:00.000Z"),
+  },
+  [1, 2, 3, 4, 5, 6, 7, 8, 9].map((numero) => ({
+    id: `p${numero}`,
+    day: new Date(`2026-11-${23 + Math.floor((numero - 1) / 3)}T00:00:00.000Z`),
+    titleFr: `Panel ${numero}`,
+    titleEn: `Panel ${numero}`,
+    titlePt: null,
+  })),
+);
+const lireReponsesFormulaire = (data: FormData) => lire(data, programme);
+const basculer = (selection: string[], valeur: string) => basculerA3(programme, selection, valeur);
+const JOUR = { day1: "jour:2026-11-23", day2: "jour:2026-11-24", day3: "jour:2026-11-25" };
+const panel = (numero: number) => `session:p${numero}`;
 
 function reponsesBase(): FormData {
   const data = new FormData();
@@ -49,25 +73,25 @@ describe("questionnaire d'évaluation", () => {
 
   it("exige les évaluations des panels quand un panel a été suivi", () => {
     const data = reponsesBase();
-    data.set("a3", "day1");
-    data.append("a3", "panel1");
+    data.set("a3", JOUR.day1);
+    data.append("a3", panel(1));
 
     expect(lireReponsesFormulaire(data).success).toBe(false);
   });
 
   it("limite les sessions appréciées aux panels suivis", () => {
     const data = reponsesBase();
-    data.set("a3", "day1");
-    data.append("a3", "panel1");
+    data.set("a3", JOUR.day1);
+    data.append("a3", panel(1));
     data.set("c1", "4");
     data.set("c2", "4");
-    data.set("c3", "panel1");
+    data.set("c3", panel(1));
     data.set("c6", "balanced");
     data.set("c7", "4");
 
     expect(lireReponsesFormulaire(data).success).toBe(true);
 
-    data.set("c3", "panel2");
+    data.set("c3", panel(2));
     expect(lireReponsesFormulaire(data).success).toBe(false);
   });
 
@@ -137,13 +161,13 @@ describe("questionnaire d'évaluation", () => {
 
   it("permet de déclarer les jours fréquentés sans panel, mais refuse le choix contradictoire", () => {
     const data = reponsesBase();
-    data.set("a3", "day1");
+    data.set("a3", JOUR.day1);
     expect(lireReponsesFormulaire(data).success).toBe(true);
 
     data.append("a3", "none");
     expect(lireReponsesFormulaire(data).success).toBe(true);
 
-    data.append("a3", "panel1");
+    data.append("a3", panel(1));
 
     expect(lireReponsesFormulaire(data).success).toBe(false);
   });
@@ -158,23 +182,23 @@ describe("questionnaire d'évaluation", () => {
     ]) {
       data.set(champ, valeur);
     }
-    data.set("a3", "day1");
-    data.append("a3", "panel7");
+    data.set("a3", JOUR.day1);
+    data.append("a3", panel(7));
 
     expect(lireReponsesFormulaire(data).success).toBe(false);
 
-    data.append("a3", "day3");
+    data.append("a3", JOUR.day3);
     expect(lireReponsesFormulaire(data).success).toBe(true);
   });
 
   it("retire les panels d'un jour décoché, et tient « aucun panel » à l'écart des panels", () => {
-    const selection = ["day1", "panel1", "day3", "panel7", "panel8"];
+    const selection = [JOUR.day1, panel(1), JOUR.day3, panel(7), panel(8)];
 
-    expect(basculerA3(selection, "day3")).toEqual(["day1", "panel1"]);
-    expect(basculerA3(selection, "panel8")).toEqual(["day1", "panel1", "day3", "panel7"]);
-    expect(basculerA3(selection, "none")).toEqual(["day1", "day3", "none"]);
-    expect(basculerA3(["day2", "none"], "panel4")).toEqual(["day2", "panel4"]);
-    expect(basculerA3(["day2"], "day1")).toEqual(["day2", "day1"]);
+    expect(basculer(selection, JOUR.day3)).toEqual([JOUR.day1, panel(1)]);
+    expect(basculer(selection, panel(8))).toEqual([JOUR.day1, panel(1), JOUR.day3, panel(7)]);
+    expect(basculer(selection, "none")).toEqual([JOUR.day1, JOUR.day3, "none"]);
+    expect(basculer([JOUR.day2, "none"], panel(4))).toEqual([JOUR.day2, panel(4)]);
+    expect(basculer([JOUR.day2], JOUR.day1)).toEqual([JOUR.day2, JOUR.day1]);
   });
 
   it("ne demande l'interprétation qu'aux répondants non francophones", () => {
@@ -200,5 +224,29 @@ describe("questionnaire d'évaluation", () => {
     expect(retenue.success).toBe(true);
     if (!retenue.success) return;
     expect(retenue.data.answers).toMatchObject({ b8: "4" });
+  });
+
+  it("refuse un jour ou un panel que le programme ne propose pas", () => {
+    const horsEdition = reponsesBase();
+    horsEdition.set("a3", "jour:2026-11-26");
+    expect(lireReponsesFormulaire(horsEdition).success).toBe(false);
+
+    const panelInconnu = reponsesBase();
+    for (const [champ, valeur] of [
+      ["c1", "4"],
+      ["c2", "4"],
+      ["c6", "balanced"],
+      ["c7", "4"],
+    ]) {
+      panelInconnu.set(champ, valeur);
+    }
+    panelInconnu.set("a3", JOUR.day1);
+    panelInconnu.append("a3", "session:inconnue");
+    expect(lireReponsesFormulaire(panelInconnu).success).toBe(false);
+
+    // Les valeurs d'avant le 22 décembre 2026 ne sont plus acceptées à l'envoi.
+    const ancienne = reponsesBase();
+    ancienne.set("a3", "day1");
+    expect(lireReponsesFormulaire(ancienne).success).toBe(false);
   });
 });

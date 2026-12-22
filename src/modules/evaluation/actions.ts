@@ -5,7 +5,7 @@ import { adresseClient } from "@/lib/adresse-client";
 import { lireLangue, selon } from "@/lib/langue";
 import { getActiveEdition } from "@/lib/edition";
 import { lireReponsesFormulaire } from "./schema";
-import { enregistrerEvaluation } from "./service";
+import { enregistrerEvaluation, programmeEvaluation } from "./service";
 
 export interface EtatEvaluation {
   envoye?: boolean;
@@ -22,7 +22,8 @@ export async function envoyerEvaluationAction(
   // révéler la détection.
   if (String(formData.get("site_web") ?? "")) return { envoye: true };
 
-  const analyse = lireReponsesFormulaire(formData);
+  const edition = await getActiveEdition();
+  const analyse = lireReponsesFormulaire(formData, await programmeEvaluation(edition));
   if (!analyse.success) {
     return {
       erreur: selon(langue, {
@@ -33,7 +34,6 @@ export async function envoyerEvaluationAction(
     };
   }
 
-  const edition = await getActiveEdition();
   const resultat = await enregistrerEvaluation({
     editionId: edition.id,
     langue,

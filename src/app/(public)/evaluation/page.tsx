@@ -3,7 +3,9 @@ import { ClipboardCheck } from "lucide-react";
 import { lireLangue, selon } from "@/lib/langue";
 import { BandeauPage, CorpsPage } from "@/components/site/bandeau-page";
 import { EnteteSection } from "@/components/site/entete-section";
+import { getActiveEdition } from "@/lib/edition";
 import { EvaluationForm } from "@/modules/evaluation/components/evaluation-form";
+import { programmeEvaluation } from "@/modules/evaluation/service";
 
 export async function generateMetadata() {
   const t = await getTranslations("nav");
@@ -13,6 +15,8 @@ export async function generateMetadata() {
 export default async function EvaluationPage() {
   const t = await getTranslations("nav");
   const langue = lireLangue(await getLocale());
+  // Jours et panels tirés de l'édition et de son programme (22 décembre 2026).
+  const programme = await programmeEvaluation(await getActiveEdition());
 
   return (
     <>
@@ -37,7 +41,7 @@ export default async function EvaluationPage() {
             pt: "Dakar, King Fahd Palace · 23–25 de novembro de 2026. Governação económica e social: os dados no centro do desenvolvimento.",
           })}
         </p>
-        <EvaluationForm />
+        <EvaluationForm programme={programme} />
       </CorpsPage>
     </>
   );

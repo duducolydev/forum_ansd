@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { PREFIXE_JOUR, PREFIXE_SESSION } from "./programme";
 
 const REPONSES: [string, string][] = [
   ["a0", "A0 — Rôles"],
@@ -73,23 +74,11 @@ const LIBELLES: Record<string, string> = {
   senegal: "Sénégal",
   africa: "Autre pays d’Afrique",
   outside: "Hors d’Afrique",
-  day1: "Lundi 23 novembre",
-  day2: "Mardi 24 novembre",
-  day3: "Mercredi 25 novembre",
   learn: "Apprendre / échanger",
   present: "Présenter une étude ou une solution",
   peers: "Rencontrer des pairs",
   partners: "Trouver des partenaires",
   none: "Aucun",
-  panel1: "Panel 1",
-  panel2: "Panel 2",
-  panel3: "Panel 3",
-  panel4: "Panel 4",
-  panel5: "Panel 5",
-  panel6: "Panel 6",
-  panel7: "Panel 7",
-  panel8: "Panel 8",
-  panel9: "Panel 9",
   too_many: "Trop de présentations",
   balanced: "Bon équilibre",
   too_few: "Pas assez de présentations",
@@ -112,7 +101,48 @@ const LIBELLES: Record<string, string> = {
   acceptable: "Acceptable",
   ideal: "Idéale",
   other: "Autre",
+
+  /*
+   * Valeurs de A3 et C3 d'avant le 22 décembre 2026, quand les jours et les
+   * panels de FID-2026 étaient écrits en dur. Les réponses reçues jusque-là
+   * les portent encore : leurs libellés restent ici, pour toujours.
+   */
+  day1: "Lundi 23 novembre",
+  day2: "Mardi 24 novembre",
+  day3: "Mercredi 25 novembre",
+  panel1: "Panel 1",
+  panel2: "Panel 2",
+  panel3: "Panel 3",
+  panel4: "Panel 4",
+  panel5: "Panel 5",
+  panel6: "Panel 6",
+  panel7: "Panel 7",
+  panel8: "Panel 8",
+  panel9: "Panel 9",
 };
+
+const JOUR_EXPORT = new Intl.DateTimeFormat("fr-FR", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
+
+/**
+ * Libellé d'un choix. Depuis le 22 décembre 2026, A3 et C3 portent
+ * `jour:AAAA-MM-JJ` et `session:<id>` (`programme.ts`) : le jour est écrit en
+ * toutes lettres, la session prend son intitulé, à défaut sa valeur brute.
+ */
+function libelle(valeur: string, sessions: ReadonlyMap<string, string>): string {
+  if (valeur.startsWith(PREFIXE_SESSION)) return sessions.get(valeur) ?? valeur;
+  if (valeur.startsWith(PREFIXE_JOUR)) {
+    const date = new Date(`${valeur.slice(PREFIXE_JOUR.length)}T00:00:00.000Z`);
+    if (Number.isNaN(date.getTime())) return valeur;
+    const texte = JOUR_EXPORT.format(date);
+    return texte.charAt(0).toUpperCase() + texte.slice(1);
+  }
+  return LIBELLES[valeur] ?? valeur;
+}
 
 export const EVALUATION_REPORT_COLUMNS = [
   "Date de réception",
@@ -120,25 +150,32 @@ export const EVALUATION_REPORT_COLUMNS = [
   ...REPONSES.map(([, label]) => label),
 ];
 
-function afficher(valeur: Prisma.JsonValue | undefined): string {
+function afficher(
+  valeur: Prisma.JsonValue | undefined,
+  sessions: ReadonlyMap<string, string>,
+): string {
   if (valeur === undefined || valeur === null) return "";
   if (Array.isArray(valeur)) {
     return valeur
-      .map((item) => (typeof item === "string" ? (LIBELLES[item] ?? item) : item))
+      .map((item) => (typeof item === "string" ? libelle(item, sessions) : item))
       .join(" | ");
   }
-  if (typeof valeur === "string") return LIBELLES[valeur] ?? valeur;
+  if (typeof valeur === "string") return libelle(valeur, sessions);
   if (typeof valeur === "object") return JSON.stringify(valeur);
   return String(valeur);
 }
 
-export function ligneEvaluation(response: {
-  createdAt: Date;
-  locale: string;
-  name: string | null;
-  email: string | null;
-  answers: Prisma.JsonValue;
-}): (string | number)[] {
+export function ligneEvaluation(
+  response: {
+    createdAt: Date;
+    locale: string;
+    name: string | null;
+    email: string | null;
+    answers: Prisma.JsonValue;
+  },
+  /** `session:<id>` → intitulé (`libellesSessions` dans `service.ts`). */
+  sessions: ReadonlyMap<string, string> = new Map(),
+): (string | number)[] {
   const answers =
     response.answers !== null &&
     typeof response.answers === "object" &&
@@ -154,7 +191,7 @@ export function ligneEvaluation(response: {
         ? (response.name ?? "")
         : key === "f3Email"
           ? (response.email ?? "")
-          : afficher(answers[key]),
+          : afficher(answers[key], sessions),
     ),
   ];
 }

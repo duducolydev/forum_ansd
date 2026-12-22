@@ -5,7 +5,7 @@ import { useLocale } from "next-intl";
 import Link from "next/link";
 import { lireLangue, selon, type Langue } from "@/lib/langue";
 import { envoyerEvaluationAction } from "../actions";
-import { basculerA3, jourDuPanel } from "../schema";
+import { basculerA3, estPanel, SANS_PANEL, type ProgrammeEvaluation } from "../programme";
 
 type Texte = Record<Langue, string>;
 type Choix = { value: string; label: Texte };
@@ -53,69 +53,8 @@ const pays = [
   choix("africa", "Autre pays d’Afrique", "Another African country", "Outro país africano"),
   choix("outside", "Hors d’Afrique", "Outside Africa", "Fora de África"),
 ];
-const panels = [
-  choix(
-    "panel1",
-    "Lundi 23 · Panel 1 — Données et statistique au service du développement",
-    "Monday 23 · Panel 1 — Data and statistics for development",
-    "Segunda-feira, 23 · Painel 1 — Dados e estatística ao serviço do desenvolvimento",
-  ),
-  choix(
-    "panel2",
-    "Lundi 23 · Panel 2 — Sécurité des systèmes, interopérabilité et souveraineté numérique",
-    "Monday 23 · Panel 2 — Information security, interoperability and digital sovereignty",
-    "Segunda-feira, 23 · Painel 2 — Segurança dos sistemas, interoperabilidade e soberania digital",
-  ),
-  choix(
-    "panel3",
-    "Lundi 23 · Panel 3 — Jeunesse et emploi : le pari démographique",
-    "Monday 23 · Panel 3 — Youth and employment: the demographic challenge",
-    "Segunda-feira, 23 · Painel 3 — Juventude e emprego: o desafio demográfico",
-  ),
-  choix(
-    "panel4",
-    "Mardi 24 · Panel 4 — Données et inclusion des femmes",
-    "Tuesday 24 · Panel 4 — Data and women's inclusion",
-    "Terça-feira, 24 · Painel 4 — Dados e inclusão das mulheres",
-  ),
-  choix(
-    "panel5",
-    "Mardi 24 · Panel 5 — Données géospatiales et cellulaires : nouvelles sources",
-    "Tuesday 24 · Panel 5 — Geospatial and mobile data: new sources",
-    "Terça-feira, 24 · Painel 5 — Dados geoespaciais e móveis: novas fontes",
-  ),
-  choix(
-    "panel6",
-    "Mardi 24 · Panel 6 — Données climatiques et agricoles",
-    "Tuesday 24 · Panel 6 — Climate and agricultural data",
-    "Terça-feira, 24 · Painel 6 — Dados climáticos e agrícolas",
-  ),
-  choix(
-    "panel7",
-    "Mercredi 25 · Panel 7 — Statistique, intelligence artificielle et compétences de demain",
-    "Wednesday 25 · Panel 7 — Statistics, artificial intelligence and future skills",
-    "Quarta-feira, 25 · Painel 7 — Estatística, inteligência artificial e competências do futuro",
-  ),
-  choix(
-    "panel8",
-    "Mercredi 25 · Panel 8 — Assurance qualité et harmonisation des méthodes",
-    "Wednesday 25 · Panel 8 — Quality assurance and harmonisation of methods",
-    "Quarta-feira, 25 · Painel 8 — Garantia da qualidade e harmonização de métodos",
-  ),
-  choix(
-    "panel9",
-    "Mercredi 25 · Panel 9 — Coordination du système statistique et ressources humaines",
-    "Wednesday 25 · Panel 9 — Statistical system coordination and human resources",
-    "Quarta-feira, 25 · Painel 9 — Coordenação do sistema estatístico e recursos humanos",
-  ),
-];
-const joursForum = [
-  choix("day1", "Lundi 23 novembre", "Monday 23 November", "Segunda-feira, 23 de novembro"),
-  choix("day2", "Mardi 24 novembre", "Tuesday 24 November", "Terça-feira, 24 de novembro"),
-  choix("day3", "Mercredi 25 novembre", "Wednesday 25 November", "Quarta-feira, 25 de novembro"),
-];
 const sansPanel = choix(
-  "none",
+  SANS_PANEL,
   "Je n’ai suivi aucun panel",
   "I did not attend any panel",
   "Não participei em nenhum painel",
@@ -506,26 +445,26 @@ function Cases({
   );
 }
 
-/** « Lundi 23 · Panel 1 — … » → « Panel 1 — … », sous l'intitulé de son jour. */
-function sansJour(libelle: string): string {
-  return libelle.split(" · ").slice(1).join(" · ") || libelle;
-}
-
 /**
  * A3 en deux blocs (17 décembre 2026) : les jours de présence d'abord, puis
  * les panels de chaque jour coché, rangés sous ce jour. Dans une grille
  * unique, jours et panels se confondaient. Pour le schéma, rien ne change :
  * toutes les cases portent `name="a3"`, et `basculerA3` tient la cohérence.
+ *
+ * Jours et panels viennent de l'édition et de son programme depuis le
+ * 22 décembre 2026 (`programme.ts`).
  */
 function JoursEtPanels({
+  programme,
   selection,
   changer,
 }: {
+  programme: ProgrammeEvaluation;
   selection: string[];
   changer: (values: string[]) => void;
 }) {
   const langue = lireLangue(useLocale());
-  const joursCoches = joursForum.filter((jour) => selection.includes(jour.value));
+  const joursCoches = programme.jours.filter((jour) => selection.includes(jour.value));
   const caseA3 = (option: Choix, libelle: string, requis = false) => (
     <label
       key={option.value}
@@ -536,7 +475,7 @@ function JoursEtPanels({
         name="a3"
         value={option.value}
         checked={selection.includes(option.value)}
-        onChange={() => changer(basculerA3(selection, option.value))}
+        onChange={() => changer(basculerA3(programme, selection, option.value))}
         required={requis}
         className="text-link mt-0.5"
       />
@@ -567,7 +506,7 @@ function JoursEtPanels({
         })}
       </p>
       <div className="mt-2 grid gap-2 sm:grid-cols-3">
-        {joursForum.map((jour, index) =>
+        {programme.jours.map((jour, index) =>
           caseA3(jour, jour.label[langue], selection.length === 0 && index === 0),
         )}
       </div>
@@ -592,9 +531,9 @@ function JoursEtPanels({
                 })}
               </p>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                {panels
-                  .filter((panel) => jourDuPanel(panel.value) === jour.value)
-                  .map((panel) => caseA3(panel, sansJour(panel.label[langue])))}
+                {programme.panels
+                  .filter((panel) => panel.jour === jour.value)
+                  .map((panel) => caseA3(panel, panel.label[langue]))}
               </div>
             </div>
           ))}
@@ -628,23 +567,23 @@ function Section({ id, titre, children }: { id: string; titre: Texte; children: 
   );
 }
 
-export function EvaluationForm() {
+export function EvaluationForm({ programme }: { programme: ProgrammeEvaluation }) {
   const langue = lireLangue(useLocale());
   const [reponses, soumettre, enCours] = useActionState(envoyerEvaluationAction, {});
   const [choixUn, setChoixUn] = useState<Record<string, string>>({});
   const [choixPlusieurs, setChoixPlusieurs] = useState<Record<string, string[]>>({});
   const rolesChoisis = choixPlusieurs.a0 ?? [];
   const panelsChoisis = choixPlusieurs.a3 ?? [];
-  const panelsApprecies = panels.filter((panel) => panelsChoisis.includes(panel.value));
+  const panelsApprecies = programme.panels.filter((panel) => panelsChoisis.includes(panel.value));
   const a3Repondu = panelsChoisis.length > 0;
   const suitesChoisies = choixPlusieurs.e2 ?? [];
   const paysChoisi = choixUn.a2;
-  const aSuiviUnPanel = panelsChoisis.some((value) => value.startsWith("panel"));
+  const aSuiviUnPanel = panelsChoisis.some(estPanel);
   // A3 change : C3 (sessions les plus appréciées) ne garde que les panels
   // encore suivis.
   const changerA3 = (values: string[]) =>
     setChoixPlusieurs((precedent) => {
-      const panelsSuivis = new Set(values.filter((value) => value.startsWith("panel")));
+      const panelsSuivis = new Set(values.filter(estPanel));
       return {
         ...precedent,
         a3: values,
@@ -811,7 +750,7 @@ export function EvaluationForm() {
           ),
           pays,
         )}
-        <JoursEtPanels selection={panelsChoisis} changer={changerA3} />
+        <JoursEtPanels programme={programme} selection={panelsChoisis} changer={changerA3} />
         {champChoix(
           "a4",
           texte(
