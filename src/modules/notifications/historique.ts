@@ -1,3 +1,4 @@
+import { bornesJourLocal } from "@/lib/fuseau";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import type { HistoriqueSearch } from "./schema";
@@ -30,10 +31,13 @@ export interface EnvoiHistorique {
     | null;
 }
 
-/** Fin de journée incluse : `au=2026-11-23` doit contenir le 23 au soir (Dakar est en UTC). */
+/**
+ * Jours locaux, fin de journée incluse : `au=2026-11-23` doit contenir le 23
+ * au soir, dans le fuseau de l'installation.
+ */
 function bornes(search: HistoriqueSearch): { gte?: Date; lte?: Date } | undefined {
-  const gte = search.du ? new Date(`${search.du}T00:00:00.000Z`) : undefined;
-  const lte = search.au ? new Date(`${search.au}T23:59:59.999Z`) : undefined;
+  const gte = search.du ? bornesJourLocal(search.du).debut : undefined;
+  const lte = search.au ? new Date(bornesJourLocal(search.au).fin.getTime() - 1) : undefined;
   if (!gte && !lte) return undefined;
   return { ...(gte ? { gte } : {}), ...(lte ? { lte } : {}) };
 }

@@ -1,3 +1,5 @@
+import { bornesJourLocal } from "@/lib/fuseau";
+
 /**
  * Filtre de l'écran Badges, tel qu'il voyage dans l'URL (brief §5.4).
  *
@@ -77,8 +79,8 @@ export function lireFiltreBadges(lire: (cle: string) => string | null | undefine
   };
 }
 
-/** Bornes UTC du jour — l'heure de Dakar toute l'année. */
+/** Bornes réelles d'un jour local, dans le fuseau de l'installation. */
 export function bornesDuJour(jour: string): { gte: Date; lt: Date } {
-  const debut = new Date(`${jour}T00:00:00.000Z`);
-  return { gte: debut, lt: new Date(debut.getTime() + 24 * 60 * 60 * 1000) };
+  const { debut, fin } = bornesJourLocal(jour);
+  return { gte: debut, lt: fin };
 }

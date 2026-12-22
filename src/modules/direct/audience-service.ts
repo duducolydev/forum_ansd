@@ -1,5 +1,12 @@
 import { prisma } from "@/lib/db";
-import { completerCourbe, creneau, jourDe, PRESENCE_MS, type AudienceDuJour } from "./audience";
+import {
+  completerCourbe,
+  creneau,
+  jourDe,
+  jourDuProgramme,
+  PRESENCE_MS,
+  type AudienceDuJour,
+} from "./audience";
 
 /**
  * Écriture et lecture de l'affluence du direct.
@@ -104,7 +111,8 @@ export async function audienceDuJour(
   jour: Date,
   maintenant: Date = new Date(),
 ): Promise<AudienceDuJour> {
-  const day = jourDe(jour);
+  // `jour` vient de l'écran de suivi : un jour du programme, pas un instant.
+  const day = jourDuProgramme(jour);
 
   const [uniques, releves] = await Promise.all([
     prisma.liveViewer.count({ where: { editionId, day } }),

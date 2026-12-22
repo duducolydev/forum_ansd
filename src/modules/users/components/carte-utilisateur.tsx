@@ -1,5 +1,6 @@
 "use client";
 
+import { FUSEAU } from "@/lib/fuseau";
 import { useActionState } from "react";
 import { ROLE_LABELS } from "@/lib/permissions";
 import {
@@ -40,9 +41,11 @@ function Pastille({ ton, children }: { ton: string; children: React.ReactNode })
 
 function dateCourte(valeur: Date | null): string {
   if (!valeur) return "jamais";
-  return new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" }).format(
-    valeur,
-  );
+  return new Intl.DateTimeFormat("fr-FR", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: FUSEAU,
+  }).format(valeur);
 }
 
 export function CarteUtilisateur({

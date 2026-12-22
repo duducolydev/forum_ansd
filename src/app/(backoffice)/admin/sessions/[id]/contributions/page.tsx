@@ -1,3 +1,4 @@
+import { FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
@@ -23,7 +24,7 @@ const jourLong = new Intl.DateTimeFormat("fr-FR", {
   weekday: "long",
   day: "numeric",
   month: "long",
-  timeZone: "UTC",
+  timeZone: FUSEAU_PROGRAMME,
 });
 
 export default async function ContributionsSessionPage({

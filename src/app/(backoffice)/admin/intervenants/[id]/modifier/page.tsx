@@ -1,3 +1,4 @@
+import { FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import { avecCivilite, civiliteIntervenant } from "@/lib/civilite";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -18,7 +19,7 @@ const quand = new Intl.DateTimeFormat("fr-FR", {
   month: "short",
   hour: "2-digit",
   minute: "2-digit",
-  timeZone: "UTC",
+  timeZone: FUSEAU_PROGRAMME,
 });
 
 export default async function ModifierIntervenantPage({

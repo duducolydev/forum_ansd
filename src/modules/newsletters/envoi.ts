@@ -1,3 +1,4 @@
+import { FUSEAU } from "@/lib/fuseau";
 import { Prisma } from "@prisma/client";
 import { LANGUES, lireLangue, traduire } from "@/lib/langue";
 import { ENVOIS_PAR_MINUTE } from "@/lib/cadence-envoi";
@@ -388,7 +389,7 @@ export async function publierEtEnvoyer(
   const avant = await prisma.newsletter.findUniqueOrThrow({ where: { id } });
   if (avant.sentAt) {
     throw new NewsletterRuleError(
-      `Déjà envoyée le ${avant.sentAt.toLocaleDateString("fr-FR")} : utilisez « Relancer l'envoi ».`,
+      `Déjà envoyée le ${avant.sentAt.toLocaleDateString("fr-FR", { timeZone: FUSEAU })} : utilisez « Relancer l'envoi ».`,
     );
   }
   if (!avant.filePath) {

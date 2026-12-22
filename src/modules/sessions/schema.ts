@@ -4,10 +4,9 @@ import { z } from "zod";
  * Programme et sessions (brief §5.5, §5.8).
  *
  * Les horaires sont saisis en `jour` + `HH:MM` et recomposés en `DateTime` UTC :
- * le Forum se tient à Dakar, dont le fuseau est UTC toute l'année, donc l'heure
- * saisie est l'heure vécue sur place. Écrit explicitement ici pour que le jour
- * où une édition se tiendrait ailleurs, on tombe sur cette règle plutôt que sur
- * un décalage silencieux.
+ * l'heure vécue sur place, enregistrée telle quelle et lue en UTC partout. Ce
+ * sont des « heures du programme » ; leur rapport aux instants réels, dans un
+ * fuseau autre que GMT, passe par `lib/fuseau.ts`.
  */
 export const HEURE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 

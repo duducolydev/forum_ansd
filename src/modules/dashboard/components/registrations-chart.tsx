@@ -1,5 +1,6 @@
 "use client";
 
+import { FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DailyPoint } from "../service";
 
@@ -233,6 +234,6 @@ function formatDay(day: string): string {
   return new Intl.DateTimeFormat("fr-FR", {
     day: "numeric",
     month: "short",
-    timeZone: "UTC",
+    timeZone: FUSEAU_PROGRAMME,
   }).format(date);
 }

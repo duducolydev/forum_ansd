@@ -1,5 +1,6 @@
 "use client";
 
+import { FUSEAU } from "@/lib/fuseau";
 import { useEffect, useState } from "react";
 import type { LigneFlux } from "../service";
 
@@ -27,6 +28,7 @@ const heure = new Intl.DateTimeFormat("fr-FR", {
   hour: "2-digit",
   minute: "2-digit",
   second: "2-digit",
+  timeZone: FUSEAU,
 });
 
 /**

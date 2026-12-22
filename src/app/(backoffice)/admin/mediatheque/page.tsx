@@ -1,3 +1,4 @@
+import { FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ExternalLink, Film, FolderOpen, ImageIcon, Newspaper } from "lucide-react";
@@ -105,7 +106,7 @@ export default async function MediathequeAdminPage() {
                       <span className="text-text-3 text-xs">
                         {album._count.items} élément{album._count.items > 1 ? "s" : ""}
                         {album.eventDate &&
-                          ` · ${album.eventDate.toLocaleDateString("fr-FR", { timeZone: "UTC" })}`}
+                          ` · ${album.eventDate.toLocaleDateString("fr-FR", { timeZone: FUSEAU_PROGRAMME })}`}
                       </span>
                       <span
                         className={`mt-auto w-fit rounded-full px-2 py-0.5 text-[11px] font-semibold ${

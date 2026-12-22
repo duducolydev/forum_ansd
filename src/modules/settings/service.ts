@@ -282,8 +282,8 @@ export async function enregistrerIdentite(
       theme: valeurs.theme?.trim() || null,
       themeEn: valeurs.themeEn?.trim() || null,
       themePt: valeurs.themePt?.trim() || null,
-      // Minuit UTC, qui est minuit à Dakar : les dates du Forum sont des jours,
-      // pas des instants.
+      // Minuit UTC : les dates du Forum sont des jours du programme, pas des
+      // instants (`lib/fuseau.ts`).
       startDate: new Date(`${valeurs.startDate}T00:00:00.000Z`),
       endDate: new Date(`${valeurs.endDate}T00:00:00.000Z`),
       venue: valeurs.venue,

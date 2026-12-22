@@ -7,6 +7,9 @@ services:
     build:
       context: .
       target: runner
+      args:
+        # Fuseau de l'installation, figé dans l'image (src/lib/fuseau.ts).
+        NEXT_PUBLIC_FUSEAU_HORAIRE: ${FUSEAU_HORAIRE:-Africa/Dakar}
     restart: unless-stopped
     environment:
       # Écrit ici et non dans le `.env` : la protection des données de
@@ -189,8 +192,12 @@ services:
     build:
       context: .
       target: builder
+      args:
+        NEXT_PUBLIC_FUSEAU_HORAIRE: ${FUSEAU_HORAIRE:-Africa/Dakar}
     environment:
       APP_ENV: production
+      # Les scripts lancés par tsx lisent le fuseau à l'exécution.
+      NEXT_PUBLIC_FUSEAU_HORAIRE: ${FUSEAU_HORAIRE:-Africa/Dakar}
       DATABASE_URL: ${DATABASE_URL}
       REDIS_URL: ${REDIS_URL}
       STORAGE_DRIVER: ${STORAGE_DRIVER}

@@ -1,3 +1,4 @@
+import { jourLocal } from "@/lib/fuseau";
 import type { Prisma, ScanResult } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import type { ScanEntry } from "./schema";
@@ -14,13 +15,12 @@ export interface ResultatSync {
 /**
  * Le jour de présence, au sens des tableaux du §5.6.
  *
- * Le Forum se tient à Dakar, dont le fuseau est UTC toute l'année : la partie
- * date de l'horodatage UTC est donc bien la journée vécue sur place. Écrit ici
- * explicitement pour que le jour où une édition se tiendrait ailleurs, on tombe
- * sur ce commentaire plutôt que sur un décalage silencieux.
+ * La journée vécue sur place, dans le fuseau de l'installation
+ * (`lib/fuseau.ts`), enregistrée comme les jours du programme : à minuit UTC.
+ * À Dakar, c'est la partie date de l'horodatage UTC.
  */
 function jourDeScan(scanneA: Date): Date {
-  return new Date(Date.UTC(scanneA.getUTCFullYear(), scanneA.getUTCMonth(), scanneA.getUTCDate()));
+  return new Date(`${jourLocal(scanneA)}T00:00:00.000Z`);
 }
 
 /**

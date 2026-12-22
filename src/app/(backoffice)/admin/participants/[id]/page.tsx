@@ -1,3 +1,4 @@
+import { FUSEAU, FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import { avecCivilite } from "@/lib/civilite";
 import Link from "next/link";
 import { Pencil } from "lucide-react";
@@ -23,7 +24,7 @@ const quand = new Intl.DateTimeFormat("fr-FR", {
   month: "short",
   hour: "2-digit",
   minute: "2-digit",
-  timeZone: "UTC",
+  timeZone: FUSEAU_PROGRAMME,
 });
 
 export default async function ParticipantDetailPage({
@@ -144,7 +145,7 @@ export default async function ParticipantDetailPage({
           label="Inscrit le"
           value={
             participant.registeredAt
-              ? new Date(participant.registeredAt).toLocaleString("fr-FR")
+              ? new Date(participant.registeredAt).toLocaleString("fr-FR", { timeZone: FUSEAU })
               : undefined
           }
         />
@@ -152,7 +153,7 @@ export default async function ParticipantDetailPage({
           label="Confirmé le"
           value={
             participant.confirmedAt
-              ? new Date(participant.confirmedAt).toLocaleString("fr-FR")
+              ? new Date(participant.confirmedAt).toLocaleString("fr-FR", { timeZone: FUSEAU })
               : undefined
           }
         />
@@ -161,7 +162,7 @@ export default async function ParticipantDetailPage({
             label="Accréditation presse"
             value={
               participant.accreditedAt
-                ? `Accordée le ${new Date(participant.accreditedAt).toLocaleString("fr-FR")}`
+                ? `Accordée le ${new Date(participant.accreditedAt).toLocaleString("fr-FR", { timeZone: FUSEAU })}`
                 : "En attente"
             }
           />
@@ -239,7 +240,8 @@ export default async function ParticipantDetailPage({
                 <LogStatusBadge status={log.status} />
                 <b className="text-heading">{log.templateKey}</b>
                 <span className="text-text-3">
-                  {(log.sentAt ?? log.createdAt).toLocaleString("fr-FR")} · {log.to}
+                  {(log.sentAt ?? log.createdAt).toLocaleString("fr-FR", { timeZone: FUSEAU })} ·{" "}
+                  {log.to}
                 </span>
                 {log.error && (
                   <span className="text-danger-text basis-full text-xs">{log.error}</span>

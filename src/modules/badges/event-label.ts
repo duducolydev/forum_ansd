@@ -1,3 +1,5 @@
+import { FUSEAU_PROGRAMME } from "@/lib/fuseau";
+
 /** Intitulé et dates de l'édition, tels qu'affichés lors d'un contrôle de badge. */
 export function formatEventLabel(edition: {
   title: string;
@@ -8,9 +10,9 @@ export function formatEventLabel(edition: {
     day: "numeric",
     month: "short",
     year: "numeric",
-    timeZone: "Africa/Dakar",
+    timeZone: FUSEAU_PROGRAMME,
   });
-  const dayOnly = new Intl.DateTimeFormat("fr-FR", { day: "numeric", timeZone: "Africa/Dakar" });
+  const dayOnly = new Intl.DateTimeFormat("fr-FR", { day: "numeric", timeZone: FUSEAU_PROGRAMME });
 
   const sameMonth =
     edition.startDate.getUTCFullYear() === edition.endDate.getUTCFullYear() &&

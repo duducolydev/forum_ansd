@@ -38,7 +38,7 @@ export function ReminderPlanner({ plans }: { plans: PlanAffichable[] }) {
     <section className="border-border bg-surface rounded-xl border p-5">
       <h3 className="text-heading mb-1 text-sm font-semibold">Rappels avant le Forum</h3>
       <p className="text-text-3 mb-4 text-xs">
-        Adressés aux participants confirmés, à 9 h heure de Dakar. Distincts des relances
+        Adressés aux participants confirmés, à 9 h, heure locale. Distincts des relances
         d&apos;invitation, qui poursuivent ceux qui ne se sont pas inscrits. Chaque rappel reprend
         les panels réservés (<code>{"{{mes_panels}}"}</code>) et le programme détaillé (
         <code>{"{{programme}}"}</code>), composés au moment de l&apos;envoi et non de la

@@ -1,3 +1,4 @@
+import { FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronRight } from "lucide-react";
@@ -16,13 +17,13 @@ const jour = new Intl.DateTimeFormat("fr-FR", {
   weekday: "short",
   day: "numeric",
   month: "short",
-  timeZone: "UTC",
+  timeZone: FUSEAU_PROGRAMME,
 });
 
 const heure = new Intl.DateTimeFormat("fr-FR", {
   hour: "2-digit",
   minute: "2-digit",
-  timeZone: "UTC",
+  timeZone: FUSEAU_PROGRAMME,
 });
 
 function pluriel(nombre: number, mot: string): string {

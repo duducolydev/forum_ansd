@@ -1,3 +1,5 @@
+import { FUSEAU_PROGRAMME } from "@/lib/fuseau";
+
 /**
  * Dates du Forum, telles qu'elles s'écrivent sur un badge (§33).
  *
@@ -13,18 +15,16 @@
  * | Années différentes           | 30 décembre 2026 – 2 janvier 2027 |
  * | Un seul jour                 | 23 novembre 2026              |
  *
- * `Africa/Dakar` explicitement : le serveur tourne en UTC et les dates sont
- * stockées à minuit. Sans fuseau, une bascule d'heure rendrait « 22 novembre »
- * un badge pour un Forum qui ouvre le 23.
+ * Lues en UTC (`FUSEAU_PROGRAMME`) : les dates sont stockées à minuit UTC,
+ * quel que soit le fuseau de l'installation. Dans un autre fuseau, un badge
+ * dirait sinon « 22 novembre » pour un Forum qui ouvre le 23.
  *
  * Le tiret est un tiret demi-cadratin (–) et non un trait d'union : c'est le
  * signe de l'intervalle en typographie française, et il se distingue du trait
  * d'union des noms composés.
  */
-const FUSEAU = "Africa/Dakar";
-
 function partie(date: Date, options: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat("fr-FR", { ...options, timeZone: FUSEAU }).format(date);
+  return new Intl.DateTimeFormat("fr-FR", { ...options, timeZone: FUSEAU_PROGRAMME }).format(date);
 }
 
 export function datesDuForum(debut: Date, fin: Date): string {

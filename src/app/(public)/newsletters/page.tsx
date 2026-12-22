@@ -1,3 +1,4 @@
+import { FUSEAU } from "@/lib/fuseau";
 import { lireLangue, localeIntl, selon } from "@/lib/langue";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
@@ -28,7 +29,7 @@ export default async function NewslettersPage() {
   const intl = localeIntl(locale);
   const dateLongue = new Intl.DateTimeFormat(intl, {
     dateStyle: "long",
-    timeZone: "Africa/Dakar",
+    timeZone: FUSEAU,
   });
   const edition = await getActiveEdition();
   const newsletters = await listerPubliees(edition.id);

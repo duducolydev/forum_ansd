@@ -1,5 +1,6 @@
 "use client";
 
+import { FUSEAU } from "@/lib/fuseau";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointAudience } from "../audience";
 
@@ -9,7 +10,7 @@ const MARGE = { haut: 14, droite: 12, bas: 26, gauche: 36 };
 const HEURE = new Intl.DateTimeFormat("fr-FR", {
   hour: "2-digit",
   minute: "2-digit",
-  timeZone: "UTC",
+  timeZone: FUSEAU,
 });
 
 /**
@@ -21,9 +22,8 @@ const HEURE = new Intl.DateTimeFormat("fr-FR", {
  * un `viewBox` étiré — `preserveAspectRatio="none"` déformerait l'épaisseur du
  * trait, comme pour la courbe des inscriptions.
  *
- * Les heures sont celles de Dakar, c'est-à-dire UTC : les relevés sont
- * horodatés en UTC et le fuseau du navigateur d'un lecteur à l'étranger ne
- * doit pas décaler la journée du Forum.
+ * Les heures sont celles du lieu du Forum (`FUSEAU`) : le fuseau du
+ * navigateur d'un lecteur à l'étranger ne doit pas décaler la journée.
  */
 export function CourbeAudience({ points }: { points: PointAudience[] }) {
   const cadre = useRef<HTMLDivElement>(null);

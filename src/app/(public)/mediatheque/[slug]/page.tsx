@@ -1,3 +1,4 @@
+import { FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import { localeIntl, selon, type Langue } from "@/lib/langue";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -40,7 +41,7 @@ export default async function AlbumPage({ params }: { params: Promise<{ slug: st
         day: "numeric",
         month: "long",
         year: "numeric",
-        timeZone: "UTC",
+        timeZone: FUSEAU_PROGRAMME,
       }).format(album.eventDate)
     : null;
 

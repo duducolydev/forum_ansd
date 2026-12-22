@@ -1,5 +1,6 @@
 "use client";
 
+import { FUSEAU } from "@/lib/fuseau";
 import { localeIntl, type Langue } from "@/lib/langue";
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
@@ -90,7 +91,7 @@ export function NewsTimeline({
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
-    timeZone: "Africa/Dakar",
+    timeZone: FUSEAU,
   });
 
   return (

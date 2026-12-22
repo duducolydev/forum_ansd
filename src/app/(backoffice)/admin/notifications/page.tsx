@@ -1,3 +1,4 @@
+import { FUSEAU } from "@/lib/fuseau";
 import { Send } from "lucide-react";
 import { LienBouton } from "@/components/ui/bouton";
 import Link from "next/link";
@@ -43,7 +44,7 @@ export default async function NotificationsPage() {
   const quand = new Intl.DateTimeFormat("fr-FR", {
     dateStyle: "full",
     timeStyle: "short",
-    timeZone: "UTC",
+    timeZone: FUSEAU,
   });
 
   return (
@@ -164,7 +165,7 @@ export default async function NotificationsPage() {
               {logs.map((log) => (
                 <tr key={log.id} className="border-border border-t">
                   <td className="text-text-3 px-3 py-2 whitespace-nowrap">
-                    {log.createdAt.toLocaleString("fr-FR")}
+                    {log.createdAt.toLocaleString("fr-FR", { timeZone: FUSEAU })}
                   </td>
                   <td className="text-heading px-3 py-2">
                     {log.participant

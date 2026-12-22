@@ -1,3 +1,4 @@
+import { FUSEAU_PROGRAMME, jourLocal } from "@/lib/fuseau";
 import { lireLangue, localeIntl, selon, traduire, type Langue } from "@/lib/langue";
 import {
   CalendarDays,
@@ -170,7 +171,7 @@ export default async function ProgramPage({ searchParams }: { searchParams: Prom
     weekday: "long",
     day: "numeric",
     month: "long",
-    timeZone: "UTC",
+    timeZone: FUSEAU_PROGRAMME,
   });
   const surtitre = selon(locale, { fr: "Trois journées", en: "Three days", pt: "Três dias" });
   // « Lundi 23 novembre » : une seule capitale, juste en français comme en
@@ -182,7 +183,7 @@ export default async function ProgramPage({ searchParams }: { searchParams: Prom
     weekday: "short",
     day: "numeric",
     month: "short",
-    timeZone: "UTC",
+    timeZone: FUSEAU_PROGRAMME,
   });
 
   const [sessions, salles] = await Promise.all([
@@ -246,7 +247,7 @@ export default async function ProgramPage({ searchParams }: { searchParams: Prom
    * (`?jour=…`) — et garde les filtres et la vue en cours. Par défaut, la
    * journée du jour pendant le Forum, la première sinon.
    */
-  const aujourdhui = new Date().toISOString().slice(0, 10);
+  const aujourdhui = jourLocal(new Date());
   const jourActif =
     jours.find((jour) => jour.iso === filtres.jour) ??
     jours.find((jour) => jour.iso === aujourdhui) ??

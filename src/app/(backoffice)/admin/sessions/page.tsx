@@ -1,3 +1,4 @@
+import { FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import Link from "next/link";
 import { CalendarPlus, ClipboardList, FileStack } from "lucide-react";
 import { LienBouton } from "@/components/ui/bouton";
@@ -21,7 +22,7 @@ const jourLong = new Intl.DateTimeFormat("fr-FR", {
   weekday: "long",
   day: "numeric",
   month: "long",
-  timeZone: "UTC",
+  timeZone: FUSEAU_PROGRAMME,
 });
 
 function heure(date: Date): string {

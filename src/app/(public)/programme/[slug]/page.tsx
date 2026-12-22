@@ -1,3 +1,4 @@
+import { FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import { avecCivilite, civiliteIntervenant } from "@/lib/civilite";
 import { urlPhotoIntervenant } from "@/modules/speakers/photo";
 import { CarteIntervenantSession } from "@/components/site/carte-intervenant-session";
@@ -75,7 +76,7 @@ export default async function SessionPage({ params }: { params: Promise<{ slug: 
     day: "numeric",
     month: "long",
     year: "numeric",
-    timeZone: "UTC",
+    timeZone: FUSEAU_PROGRAMME,
   });
 
   // Une session en brouillon n'existe pas pour le public : 404 et non 403, pour

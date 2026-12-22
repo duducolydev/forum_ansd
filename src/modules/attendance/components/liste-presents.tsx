@@ -1,5 +1,6 @@
 "use client";
 
+import { FUSEAU } from "@/lib/fuseau";
 import { useMemo, useState } from "react";
 import { Download, Search, X } from "lucide-react";
 import { abregerCivilite } from "@/lib/civilite";
@@ -34,7 +35,7 @@ export interface LignePresent {
 const HEURE = new Intl.DateTimeFormat("fr-FR", {
   hour: "2-digit",
   minute: "2-digit",
-  timeZone: "UTC",
+  timeZone: FUSEAU,
 });
 
 const PRESENCES: { cle: FiltrePresence; libelle: string }[] = [

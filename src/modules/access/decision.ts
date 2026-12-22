@@ -1,3 +1,4 @@
+import { versHeureLocale } from "@/lib/fuseau";
 import type { ParticipantStatus, ScanResult } from "@prisma/client";
 
 /**
@@ -92,16 +93,17 @@ export interface Verdict {
  * changeant sa catégorie, ce qui reste visible et explicable.
  */
 /**
- * Heure affichable d'un passage, en heure locale de Dakar — qui est UTC.
+ * Heure affichable d'un passage, dans le fuseau de l'installation.
  *
- * Lue en UTC explicitement, et non par `toLocaleTimeString` : l'appareil d'un
- * agent peut porter n'importe quel fuseau, et une heure de premier passage
+ * Calculée ici, et non par `toLocaleTimeString` : l'appareil d'un agent peut
+ * porter n'importe quel fuseau, et une heure de premier passage
  * décalée d'une heure se lirait comme une erreur de la personne, pas de
  * l'horloge. Même raison qu'au `jourDeScan` du module de scan.
  */
 function heureCourte(quand: Date): string {
-  const h = String(quand.getUTCHours()).padStart(2, "0");
-  const m = String(quand.getUTCMinutes()).padStart(2, "0");
+  const local = versHeureLocale(quand);
+  const h = String(local.getUTCHours()).padStart(2, "0");
+  const m = String(local.getUTCMinutes()).padStart(2, "0");
   return `${h}h${m}`;
 }
 

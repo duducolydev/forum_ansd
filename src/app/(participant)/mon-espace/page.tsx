@@ -1,3 +1,4 @@
+import { FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import type { ReactNode } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { lireLangue, localeIntl, selon, traduire } from "@/lib/langue";
@@ -39,19 +40,19 @@ export async function generateMetadata() {
 /** Toujours dynamique : le contenu dépend du cookie de session participant. */
 export const dynamic = "force-dynamic";
 
-/** Dates et heures dans la langue du visiteur, à l'heure de Dakar. */
+/** Dates et heures du programme dans la langue du visiteur, lues en UTC (heure murale). */
 function formateurs(langue: string) {
   return {
     date: new Intl.DateTimeFormat(localeIntl(langue), {
       day: "numeric",
       month: "long",
       year: "numeric",
-      timeZone: "Africa/Dakar",
+      timeZone: FUSEAU_PROGRAMME,
     }),
     heure: new Intl.DateTimeFormat(localeIntl(langue), {
       hour: "2-digit",
       minute: "2-digit",
-      timeZone: "Africa/Dakar",
+      timeZone: FUSEAU_PROGRAMME,
     }),
   };
 }

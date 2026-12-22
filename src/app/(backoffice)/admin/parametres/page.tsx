@@ -25,7 +25,7 @@ import { FormulairePiedDePage } from "@/modules/settings/components/formulaire-p
 
 export const metadata = { title: "Paramètres" };
 
-/** Jour au format des champs `<input type="date">`, en UTC (= heure de Dakar). */
+/** Jour au format des champs `<input type="date">` : un jour du programme, lu en UTC. */
 function jour(date: Date): string {
   return date.toISOString().slice(0, 10);
 }

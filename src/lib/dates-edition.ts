@@ -1,3 +1,4 @@
+import { FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import { localeIntl } from "./langue";
 
 /**
@@ -13,7 +14,7 @@ export function plageDeDates(debut: Date, fin: Date, langue: string): string {
   const locale = localeIntl(langue);
   const de = langue === "pt" ? " de" : "";
   const partie = (date: Date, options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(locale, { ...options, timeZone: "Africa/Dakar" }).format(date);
+    new Intl.DateTimeFormat(locale, { ...options, timeZone: FUSEAU_PROGRAMME }).format(date);
   const mois = (date: Date) => {
     const nom = partie(date, { month: "long" });
     return nom.charAt(0).toLocaleUpperCase(locale) + nom.slice(1);

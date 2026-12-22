@@ -1,3 +1,4 @@
+import { FUSEAU, FUSEAU_PROGRAMME, jourLocal } from "@/lib/fuseau";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
@@ -19,13 +20,14 @@ const dateLongue = new Intl.DateTimeFormat("fr-FR", {
   weekday: "long",
   day: "numeric",
   month: "long",
-  timeZone: "UTC",
+  timeZone: FUSEAU_PROGRAMME,
 });
 
-const heureUtc = new Intl.DateTimeFormat("fr-FR", {
+/** Heure d'un relevé réel (pic d'audience), dans le fuseau de l'installation. */
+const heureReelle = new Intl.DateTimeFormat("fr-FR", {
   hour: "2-digit",
   minute: "2-digit",
-  timeZone: "UTC",
+  timeZone: FUSEAU,
 });
 
 function enIso(jour: Date): string {
@@ -77,7 +79,7 @@ export default async function PresencesPage({
   // aussi, car une retransmission peut se tenir un jour sans scan, et sa
   // journée resterait sinon introuvable.
   const jours = [...joursScannes, ...joursDiffuses].sort((a, b) => b.getTime() - a.getTime());
-  const aujourdhui = new Date(enIso(new Date()) + "T00:00:00.000Z");
+  const aujourdhui = new Date(jourLocal(new Date()) + "T00:00:00.000Z");
   // Sans date demandée : le jour actif le plus récent, sinon aujourd'hui plutôt
   // qu'un écran vide, pour que l'export reste utilisable en préparation. Une
   // date demandée est respectée même sans scan : c'est le cas de l'émargement
@@ -174,7 +176,7 @@ export default async function PresencesPage({
               value={audience.pic}
               hint={
                 audience.picA
-                  ? `Lecteurs simultanés, à ${heureUtc.format(new Date(audience.picA))}`
+                  ? `Lecteurs simultanés, à ${heureReelle.format(new Date(audience.picA))}`
                   : "Lecteurs simultanés sur la journée"
               }
               emphasis

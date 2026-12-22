@@ -1,3 +1,4 @@
+import { FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import { deuxPoints, localeIntl, selon, traduire, type Langue } from "@/lib/langue";
 
 /**
@@ -16,8 +17,6 @@ import { deuxPoints, localeIntl, selon, traduire, type Langue } from "@/lib/lang
  *
  * Module pur, sans base ni Prisma : il se teste sans serveur.
  */
-
-const TIMEZONE = "Africa/Dakar";
 
 export type ChampSuivi = "jour" | "horaire" | "salle" | "titre";
 
@@ -69,7 +68,7 @@ function jour(date: Date, langue: Langue): string {
     day: "numeric",
     month: "long",
     year: "numeric",
-    timeZone: TIMEZONE,
+    timeZone: FUSEAU_PROGRAMME,
   }).format(date);
 }
 
@@ -78,7 +77,7 @@ function heure(date: Date, langue: Langue): string {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
-    timeZone: TIMEZONE,
+    timeZone: FUSEAU_PROGRAMME,
   }).format(date);
 }
 

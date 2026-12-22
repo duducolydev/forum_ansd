@@ -1,3 +1,4 @@
+import { FUSEAU } from "@/lib/fuseau";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { Download, ExternalLink } from "lucide-react";
@@ -21,7 +22,7 @@ export const dynamic = "force-dynamic";
 const dateLongue = new Intl.DateTimeFormat("fr-FR", {
   dateStyle: "long",
   timeStyle: "short",
-  timeZone: "Africa/Dakar",
+  timeZone: FUSEAU,
 });
 
 /**

@@ -1,3 +1,4 @@
+import { FUSEAU } from "@/lib/fuseau";
 import * as XLSX from "xlsx";
 import { renderHtmlToPdf } from "@/lib/pdf";
 
@@ -116,7 +117,7 @@ export function versHtml(
   const dateLongue = new Intl.DateTimeFormat("fr-FR", {
     dateStyle: "long",
     timeStyle: "short",
-    timeZone: "UTC",
+    timeZone: FUSEAU,
   });
 
   return `<!doctype html>

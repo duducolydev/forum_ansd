@@ -1,3 +1,4 @@
+import { FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import { localeIntl } from "@/lib/langue";
 
 /** Une journée du Forum : sa date ISO (valeur enregistrée) et son libellé. */
@@ -18,7 +19,7 @@ export function joursDuForum(start: Date, end: Date, locale: string): JourForum[
     weekday: "long",
     day: "numeric",
     month: "long",
-    timeZone: "Africa/Dakar",
+    timeZone: FUSEAU_PROGRAMME,
   });
   const days: JourForum[] = [];
   const cursor = new Date(

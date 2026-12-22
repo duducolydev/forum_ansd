@@ -1,9 +1,10 @@
+import { FUSEAU } from "@/lib/fuseau";
 import type { EntreeAudit } from "../service";
 
 const FORMAT = new Intl.DateTimeFormat("fr-FR", {
   dateStyle: "short",
   timeStyle: "medium",
-  timeZone: "UTC",
+  timeZone: FUSEAU,
 });
 
 function Details({ titre, valeur }: { titre: string; valeur: unknown }) {

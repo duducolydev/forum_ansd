@@ -1,3 +1,4 @@
+import { depuisHeureLocale } from "@/lib/fuseau";
 import type { Edition } from "@prisma/client";
 import { prisma } from "./db";
 
@@ -15,5 +16,6 @@ export async function heureOuverture(edition: Pick<Edition, "id" | "startDate">)
     orderBy: { startTime: "asc" },
     select: { startTime: true },
   });
-  return premiere?.startTime ?? edition.startDate;
+  // Heure du programme → instant réel : la cible est comparée à l'horloge.
+  return depuisHeureLocale(premiere?.startTime ?? edition.startDate);
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { FUSEAU } from "@/lib/fuseau";
 import { BadgeCheck, FileDown, ImageDown, Printer, RefreshCw, ShieldOff } from "lucide-react";
 import { Bouton, LienExterne } from "@/components/ui/bouton";
 import { auClicConfirme } from "@/components/ui/confirmer";
@@ -88,7 +89,7 @@ export function BadgePanel({ participantId, badges, canGenerate, canRevoke, canP
               )}
               <span className="text-text-3">
                 {badge.generatedAt
-                  ? `généré le ${new Date(badge.generatedAt).toLocaleString("fr-FR")}`
+                  ? `généré le ${new Date(badge.generatedAt).toLocaleString("fr-FR", { timeZone: FUSEAU })}`
                   : "en attente de génération"}
               </span>
               <span className="text-text-3">· {badge.printedCount} impression(s)</span>

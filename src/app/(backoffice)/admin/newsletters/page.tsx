@@ -1,3 +1,4 @@
+import { FUSEAU } from "@/lib/fuseau";
 import { redirect } from "next/navigation";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { LienBouton } from "@/components/ui/bouton";
@@ -15,7 +16,7 @@ const TD = "border-border border-b px-3.5 py-3";
 
 const dateCourte = new Intl.DateTimeFormat("fr-FR", {
   dateStyle: "short",
-  timeZone: "Africa/Dakar",
+  timeZone: FUSEAU,
 });
 
 /**

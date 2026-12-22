@@ -1,3 +1,4 @@
+import { FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import { lireLangue, localeIntl, selon, traduire } from "@/lib/langue";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CalendarClock, Clock, LockKeyhole, Save, UserPlus } from "lucide-react";
@@ -105,7 +106,7 @@ export default async function RegisterPage({
               })}
               {new Intl.DateTimeFormat(localeIntl(locale), {
                 dateStyle: "long",
-                timeZone: "Africa/Dakar",
+                timeZone: FUSEAU_PROGRAMME,
               }).format(new Date(`${guichet.ouvreLe}T12:00:00.000Z`))}
               .
             </p>

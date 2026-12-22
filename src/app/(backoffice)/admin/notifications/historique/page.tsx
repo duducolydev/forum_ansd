@@ -1,3 +1,4 @@
+import { FUSEAU } from "@/lib/fuseau";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -28,7 +29,7 @@ const dateHeure = new Intl.DateTimeFormat("fr-FR", {
   hour: "2-digit",
   minute: "2-digit",
   second: "2-digit",
-  timeZone: "Africa/Dakar",
+  timeZone: FUSEAU,
 });
 
 /**
@@ -69,7 +70,7 @@ export default async function HistoriqueEnvoisPage({
         <div>
           <h2 className="text-2xl">Historique d&apos;envoi</h2>
           <span className="text-text-3 text-sm">
-            {total} e-mail{total > 1 ? "s" : ""} · heures de Dakar
+            {total} e-mail{total > 1 ? "s" : ""} · heures locales
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">

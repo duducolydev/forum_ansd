@@ -1,3 +1,4 @@
+import { versHeureLocale } from "@/lib/fuseau";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
@@ -73,7 +74,8 @@ export function editDeadline(editionStart: Date): Date {
 }
 
 export function canEditNow(editionStart: Date, now: Date = new Date()): boolean {
-  return now.getTime() < editDeadline(editionStart).getTime();
+  // Le début de l'édition est une heure du programme : `now` est ramené au mur.
+  return versHeureLocale(now).getTime() < editDeadline(editionStart).getTime();
 }
 
 export async function getMySpaceData(participantId: string) {

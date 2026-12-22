@@ -1,3 +1,4 @@
+import { FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import { AlertCircle, Mic } from "lucide-react";
 import { getSpeakerSession } from "@/modules/speakers/session";
 import { getSpeaker } from "@/modules/speakers/service";
@@ -19,7 +20,7 @@ const quand = new Intl.DateTimeFormat("fr-FR", {
   month: "long",
   hour: "2-digit",
   minute: "2-digit",
-  timeZone: "UTC",
+  timeZone: FUSEAU_PROGRAMME,
 });
 
 export default async function EspaceIntervenantPage({

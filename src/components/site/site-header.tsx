@@ -1,3 +1,4 @@
+import { depuisHeureLocale } from "@/lib/fuseau";
 import Image from "next/image";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -48,7 +49,7 @@ async function cibleCompteur(
     const ouverture = await heureOuverture(edition);
     return {
       cible: ouverture.toISOString(),
-      fin: edition.endDate.toISOString(),
+      fin: depuisHeureLocale(edition.endDate).toISOString(),
       titre: titreEdition(edition, langue),
     };
   } catch {

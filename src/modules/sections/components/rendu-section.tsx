@@ -1,3 +1,4 @@
+import { FUSEAU, FUSEAU_PROGRAMME, depuisHeureLocale } from "@/lib/fuseau";
 import { localeIntl, selon, traduire, type Langue } from "@/lib/langue";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -282,7 +283,7 @@ export function RenduSection({ section, donnees, locale }: Props) {
                 <MiniCountdown
                   petit
                   cibleIso={ouverture.toISOString()}
-                  finIso={edition.endDate.toISOString()}
+                  finIso={depuisHeureLocale(edition.endDate).toISOString()}
                 />
               </RevealMotion>
             )}
@@ -724,7 +725,9 @@ export function RenduSection({ section, donnees, locale }: Props) {
                       <span className="text-text-3 flex items-center gap-1.5 text-sm">
                         <Clock aria-hidden size={13} />
                         {article.publishedAt
-                          ? new Intl.DateTimeFormat(localeIntl(locale)).format(article.publishedAt)
+                          ? new Intl.DateTimeFormat(localeIntl(locale), {
+                              timeZone: FUSEAU,
+                            }).format(article.publishedAt)
                           : ""}
                       </span>
                       <span className="titre-carte text-heading font-display mt-2 block text-lg leading-snug font-semibold">
@@ -761,12 +764,12 @@ export function RenduSection({ section, donnees, locale }: Props) {
         weekday: "long",
         day: "numeric",
         month: "long",
-        timeZone: "Africa/Dakar",
+        timeZone: FUSEAU_PROGRAMME,
       });
       const formatHeure = new Intl.DateTimeFormat(localeIntl(locale), {
         hour: "2-digit",
         minute: "2-digit",
-        timeZone: "Africa/Dakar",
+        timeZone: FUSEAU_PROGRAMME,
       });
 
       return (

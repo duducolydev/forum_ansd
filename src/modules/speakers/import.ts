@@ -486,7 +486,7 @@ export async function modeleImport(editionId: string): Promise<Buffer> {
     orderBy: [{ day: "asc" }, { startTime: "asc" }, { number: "asc" }],
     select: { number: true, slug: true, titleFr: true, startTime: true, endTime: true },
   });
-  // Heure de Dakar = UTC, toute l'année : l'heure stockée se lit telle quelle.
+  // Heure du programme : l'heure murale, stockée telle quelle en UTC.
   const heure = (date: Date) => date.toISOString().slice(11, 16);
 
   const classeur = XLSX.utils.book_new();

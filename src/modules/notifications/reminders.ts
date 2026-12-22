@@ -1,3 +1,4 @@
+import { depuisHeureLocale } from "@/lib/fuseau";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { momentEnvoi } from "@/lib/cadence-envoi";
@@ -47,14 +48,15 @@ export interface PlanRappel {
   recapProgramme: boolean;
 }
 
-/** 9 h, heure de Dakar (UTC) : un rappel reçu à 3 h du matin ne sert personne. */
+/** 9 h, heure locale : un rappel reçu à 3 h du matin ne sert personne. */
 const HEURE_ENVOI = 9;
 
 export function dateEnvoi(debutEdition: Date, joursAvant: number): Date {
   const envoi = new Date(debutEdition);
   envoi.setUTCDate(envoi.getUTCDate() - joursAvant);
   envoi.setUTCHours(HEURE_ENVOI, 0, 0, 0);
-  return envoi;
+  // 9 h au mur, converti en instant réel : neutre à Dakar.
+  return depuisHeureLocale(envoi);
 }
 
 /**

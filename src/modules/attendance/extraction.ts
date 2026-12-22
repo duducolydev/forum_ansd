@@ -1,3 +1,4 @@
+import { FUSEAU } from "@/lib/fuseau";
 import { abregerCivilite, sexeDeCivilite } from "@/lib/civilite";
 import type { FiltrePresence } from "./service";
 
@@ -257,7 +258,7 @@ export interface Extraction {
 const HEURE = new Intl.DateTimeFormat("fr-FR", {
   hour: "2-digit",
   minute: "2-digit",
-  timeZone: "UTC",
+  timeZone: FUSEAU,
 });
 
 function heure(passage: Date | string | null): string {

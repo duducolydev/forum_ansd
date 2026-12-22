@@ -1,3 +1,4 @@
+import { FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import { localeIntl, selon, type Langue } from "@/lib/langue";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -44,7 +45,7 @@ function dateLisible(date: Date | null, locale: Langue): string | null {
         day: "numeric",
         month: "long",
         year: "numeric",
-        timeZone: "UTC",
+        timeZone: FUSEAU_PROGRAMME,
       }).format(date)
     : null;
 }

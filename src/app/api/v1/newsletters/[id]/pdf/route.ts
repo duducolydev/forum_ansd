@@ -1,3 +1,4 @@
+import { FUSEAU } from "@/lib/fuseau";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { can } from "@/lib/rbac";
@@ -41,7 +42,7 @@ export async function GET(
     titre: newsletter.titleFr,
     chapo: newsletter.excerptFr,
     dates: newsletter.publishedAt
-      ? `Publié le ${newsletter.publishedAt.toLocaleDateString("fr-FR", { dateStyle: "long", timeZone: "Africa/Dakar" })}`
+      ? `Publié le ${newsletter.publishedAt.toLocaleDateString("fr-FR", { dateStyle: "long", timeZone: FUSEAU })}`
       : "Version de travail",
     edition: `${newsletter.edition.title} — ${datesDuForum(newsletter.edition.startDate, newsletter.edition.endDate)}`,
     corps: newsletter.bodyFr,

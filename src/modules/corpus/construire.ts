@@ -1,3 +1,4 @@
+import { FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import { localeIntl, selon, traduire, type Langue } from "@/lib/langue";
 import { lireTexteRiche, texteBrut } from "@/lib/texte-riche";
 import { typeSection } from "@/modules/sections/catalogue";
@@ -53,8 +54,8 @@ function jourIso(date: Date): string {
 
 /**
  * Heure du programme, lue en UTC comme partout sur le site : les horaires sont
- * saisis en heure locale de Dakar, qui est UTC, et les convertir ici les
- * décalerait selon le fuseau du serveur.
+ * l'heure murale du lieu, enregistrée telle quelle (`lib/fuseau.ts`) ; les
+ * convertir ici les décalerait.
  */
 function heure(date: Date): string {
   const h = String(date.getUTCHours()).padStart(2, "0");
@@ -68,7 +69,7 @@ function jourLong(date: Date, langue: Langue): string {
     day: "numeric",
     month: "long",
     year: "numeric",
-    timeZone: "UTC",
+    timeZone: FUSEAU_PROGRAMME,
   }).format(date);
 }
 

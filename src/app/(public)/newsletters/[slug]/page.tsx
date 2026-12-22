@@ -1,3 +1,4 @@
+import { FUSEAU } from "@/lib/fuseau";
 import { lireLangue, localeIntl, selon, traduire } from "@/lib/langue";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -41,7 +42,7 @@ export default async function NewsletterPage({ params }: { params: Promise<{ slu
   const locale = lireLangue(await getLocale());
   const dateLongue = new Intl.DateTimeFormat(localeIntl(locale), {
     dateStyle: "long",
-    timeZone: "Africa/Dakar",
+    timeZone: FUSEAU,
   });
   const edition = await getActiveEdition();
 

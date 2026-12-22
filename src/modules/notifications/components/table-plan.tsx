@@ -1,5 +1,6 @@
 "use client";
 
+import { FUSEAU } from "@/lib/fuseau";
 import type { Lot } from "../repartition";
 
 /**
@@ -18,7 +19,7 @@ const jourCourt = new Intl.DateTimeFormat("fr-FR", {
   month: "short",
   hour: "2-digit",
   minute: "2-digit",
-  timeZone: "Africa/Dakar",
+  timeZone: FUSEAU,
 });
 
 export function libelleJour(lot: Lot): string {

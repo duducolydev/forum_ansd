@@ -1,3 +1,4 @@
+import { FUSEAU, FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import { renderHtmlToPdf } from "@/lib/pdf";
 import { LIGNES_VIERGES_DEFAUT } from "./lignes-vierges";
 import { logoForumDataUrl, logoOrganisationDataUrl } from "./logos";
@@ -130,13 +131,22 @@ const dateLongue = new Intl.DateTimeFormat("fr-FR", {
   day: "numeric",
   month: "long",
   year: "numeric",
-  timeZone: "UTC",
+  timeZone: FUSEAU_PROGRAMME,
 });
 
+/** Date du tirage : un instant réel, dans le fuseau de l'installation. */
+const dateDuTirage = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: FUSEAU,
+});
+
+/** Heure d'un passage au contrôle : un instant réel. */
 const heure = new Intl.DateTimeFormat("fr-FR", {
   hour: "2-digit",
   minute: "2-digit",
-  timeZone: "UTC",
+  timeZone: FUSEAU,
 });
 
 /**
@@ -392,7 +402,7 @@ export function piedDePageHtml(donnees: DonneesListe): string {
 
   return `<div style="width:100%;box-sizing:border-box;padding:0 ${MARGES.gauche} 2mm;font-family:'Helvetica Neue',Arial,sans-serif;font-size:7.5pt;color:#8a97a3;display:flex;align-items:flex-end;justify-content:space-between;gap:6mm;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
   <span style="white-space:nowrap;">Page <span class="pageNumber"></span> / <span class="totalPages"></span></span>
-  <span style="text-align:center;">${escapeHtml(donnees.editionName)} · Document généré le ${dateLongue.format(new Date())}</span>
+  <span style="text-align:center;">${escapeHtml(donnees.editionName)} · Document généré le ${dateDuTirage.format(new Date())}</span>
   ${logoOrganisation}
 </div>`;
 }

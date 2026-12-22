@@ -1,3 +1,4 @@
+import { FUSEAU } from "@/lib/fuseau";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { can } from "@/lib/rbac";
@@ -9,7 +10,11 @@ import { OverridePanel } from "@/modules/access/components/override-panel";
 
 export const dynamic = "force-dynamic";
 
-const dateCourte = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
+const dateCourte = new Intl.DateTimeFormat("fr-FR", {
+  dateStyle: "short",
+  timeStyle: "short",
+  timeZone: FUSEAU,
+});
 
 export default async function ZonesPage() {
   const session = await auth();

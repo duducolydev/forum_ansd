@@ -32,6 +32,9 @@ ARG DATABASE_URL="mysql://build:build@localhost:3306/build"
 ARG AUTH_SECRET="build-time-placeholder-not-used-at-runtime"
 ARG MAGIC_LINK_SECRET="build-time-placeholder-not-used-at-runtime"
 ARG BADGE_HMAC_SECRET="build-time-placeholder-not-used-at-runtime"
+# Fuseau horaire de l'installation (src/lib/fuseau.ts) : figé à la construction,
+# car les composants du navigateur le lisent aussi. Africa/Dakar à défaut.
+ARG NEXT_PUBLIC_FUSEAU_HORAIRE="Africa/Dakar"
 RUN pnpm prisma generate
 RUN pnpm build
 

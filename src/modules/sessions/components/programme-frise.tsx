@@ -1,5 +1,6 @@
 "use client";
 
+import { maintenantLocal } from "@/lib/fuseau";
 import { selon, type Langue } from "@/lib/langue";
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
@@ -36,7 +37,8 @@ function heure(iso: string): string {
  * session arrivent en cascade. **Pendant l'événement**, la session en cours
  * est mise en évidence (« En cours »), vérifiée chaque minute.
  *
- * Heures en UTC, qui est l'heure de Dakar : rien à convertir.
+ * Heures du programme, lues en UTC (heure murale) ; « maintenant » est ramené
+ * dans le même repère par `maintenantLocal`.
  */
 export function ProgrammeFrise({ sessions, locale }: { sessions: SessionFrise[]; locale: Langue }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -61,8 +63,9 @@ export function ProgrammeFrise({ sessions, locale }: { sessions: SessionFrise[];
   }));
 
   useEffect(() => {
-    setMaintenant(Date.now());
-    const minuterie = window.setInterval(() => setMaintenant(Date.now()), 60_000);
+    // « Maintenant » dans le repère des heures du programme (`lib/fuseau.ts`).
+    setMaintenant(maintenantLocal().getTime());
+    const minuterie = window.setInterval(() => setMaintenant(maintenantLocal().getTime()), 60_000);
     return () => window.clearInterval(minuterie);
   }, []);
 

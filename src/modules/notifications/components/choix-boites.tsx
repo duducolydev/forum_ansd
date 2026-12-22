@@ -1,5 +1,6 @@
 "use client";
 
+import { FUSEAU } from "@/lib/fuseau";
 import type { ReactNode } from "react";
 import type { BoiteEnvoi } from "@/lib/mail";
 
@@ -37,7 +38,7 @@ export interface BoiteProposee {
 const heureCourte = new Intl.DateTimeFormat("fr-FR", {
   hour: "2-digit",
   minute: "2-digit",
-  timeZone: "Africa/Dakar",
+  timeZone: FUSEAU,
 });
 
 export function ChoixBoites({

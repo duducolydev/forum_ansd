@@ -1,3 +1,4 @@
+import { FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import { prisma } from "@/lib/db";
 import { avecCivilite, civiliteIntervenant } from "@/lib/civilite";
 import { deuxPoints, localeIntl, selon, traduire, type Langue } from "@/lib/langue";
@@ -35,8 +36,6 @@ import type { SESSION_TYPES } from "@/modules/sessions/schema";
 export const VARIABLES_PROGRAMME = ["programme", "mes_panels"] as const;
 
 export type VariableProgramme = (typeof VARIABLES_PROGRAMME)[number];
-
-const TIMEZONE = "Africa/Dakar";
 
 /** Deux niveaux d'indentation, repris tels quels par `renderHtml`. */
 const RETRAIT = "  ";
@@ -84,7 +83,7 @@ function formaterJour(date: Date, langue: Langue): string {
     day: "numeric",
     month: "long",
     year: "numeric",
-    timeZone: TIMEZONE,
+    timeZone: FUSEAU_PROGRAMME,
   }).format(date);
   // « lundi 23 novembre 2026 » ouvre une ligne : la capitale est celle d'un
   // titre, pas celle d'un mot au fil du texte.
@@ -96,7 +95,7 @@ function formaterHeure(date: Date, langue: Langue): string {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
-    timeZone: TIMEZONE,
+    timeZone: FUSEAU_PROGRAMME,
   }).format(date);
 }
 
@@ -106,7 +105,7 @@ function cleJour(date: Date): string {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-    timeZone: TIMEZONE,
+    timeZone: FUSEAU_PROGRAMME,
   }).format(date);
 }
 

@@ -1,3 +1,4 @@
+import { FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { can } from "@/lib/rbac";
@@ -27,7 +28,7 @@ const dateLongue = new Intl.DateTimeFormat("fr-FR", {
   day: "numeric",
   month: "long",
   year: "numeric",
-  timeZone: "UTC",
+  timeZone: FUSEAU_PROGRAMME,
 });
 
 function jourValide(valeur: string | null): Date | null {

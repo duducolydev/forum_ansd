@@ -1,3 +1,4 @@
+import { FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import { lireLangue, traduire, type Langue } from "@/lib/langue";
 import { logoCourriel } from "@/modules/settings/logo";
 import { organisationSansEchec } from "@/modules/organisation/service";
@@ -88,15 +89,15 @@ export async function piedDeCourriel(editionId: string, langue: Locale): Promise
   return pied;
 }
 
-/** « 23–25 novembre 2026 », en UTC — l'heure de Dakar toute l'année. */
+/** « 23–25 novembre 2026 » : jours du programme, lus en UTC. */
 function periode(debut: Date, fin: Date, langue: Locale): string {
   const locale = langue === "fr" ? "fr-FR" : langue === "pt" ? "pt-PT" : "en-GB";
-  const jour = new Intl.DateTimeFormat(locale, { day: "numeric", timeZone: "UTC" });
+  const jour = new Intl.DateTimeFormat(locale, { day: "numeric", timeZone: FUSEAU_PROGRAMME });
   const complet = new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "long",
     year: "numeric",
-    timeZone: "UTC",
+    timeZone: FUSEAU_PROGRAMME,
   });
   const memeMois =
     debut.getUTCFullYear() === fin.getUTCFullYear() && debut.getUTCMonth() === fin.getUTCMonth();

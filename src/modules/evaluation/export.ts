@@ -1,3 +1,4 @@
+import { FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import type { Prisma } from "@prisma/client";
 import { PREFIXE_JOUR, PREFIXE_SESSION } from "./programme";
 
@@ -125,7 +126,7 @@ const JOUR_EXPORT = new Intl.DateTimeFormat("fr-FR", {
   weekday: "long",
   day: "numeric",
   month: "long",
-  timeZone: "UTC",
+  timeZone: FUSEAU_PROGRAMME,
 });
 
 /**

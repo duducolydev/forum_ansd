@@ -1,3 +1,5 @@
+import { jourLocal } from "@/lib/fuseau";
+
 /**
  * Affluence de la retransmission (20 novembre 2026).
  *
@@ -53,9 +55,17 @@ export function creneau(instant: Date): Date {
   return new Date(Math.floor(instant.getTime() / CRENEAU_MS) * CRENEAU_MS);
 }
 
-/** Minuit UTC du jour — l'heure de Dakar toute l'année. */
+/**
+ * Jour local d'un instant réel (un battement, un relevé), au format des jours
+ * du programme : minuit UTC de la journée vécue sur place.
+ */
 export function jourDe(instant: Date): Date {
-  return new Date(Date.UTC(instant.getUTCFullYear(), instant.getUTCMonth(), instant.getUTCDate()));
+  return new Date(`${jourLocal(instant)}T00:00:00.000Z`);
+}
+
+/** Un jour du programme (minuit UTC), débarrassé d'une éventuelle heure. */
+export function jourDuProgramme(jour: Date): Date {
+  return new Date(Date.UTC(jour.getUTCFullYear(), jour.getUTCMonth(), jour.getUTCDate()));
 }
 
 export interface PointAudience {

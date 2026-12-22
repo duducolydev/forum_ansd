@@ -1,3 +1,4 @@
+import { FUSEAU } from "@/lib/fuseau";
 import { notFound } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { ArrowLeft, CalendarDays, Newspaper, UserPlus } from "lucide-react";
@@ -50,7 +51,7 @@ export default async function NewsDetailPage({ params }: { params: Promise<{ slu
   const date = post.publishedAt
     ? new Intl.DateTimeFormat(localeIntl(locale), {
         dateStyle: "long",
-        timeZone: "Africa/Dakar",
+        timeZone: FUSEAU,
       }).format(post.publishedAt)
     : null;
 

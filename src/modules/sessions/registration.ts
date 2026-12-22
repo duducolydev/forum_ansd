@@ -1,3 +1,4 @@
+import { maintenantLocal } from "@/lib/fuseau";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
@@ -140,7 +141,10 @@ export async function inscrire(
             "Les réservations ne sont pas ouvertes pour cette session.",
           );
         }
-        if (session.registrationDeadline && session.registrationDeadline.getTime() < Date.now()) {
+        if (
+          session.registrationDeadline &&
+          session.registrationDeadline.getTime() < maintenantLocal().getTime()
+        ) {
           throw new RefusInscription(
             "ECHEANCE_PASSEE",
             "La date limite de réservation est dépassée.",

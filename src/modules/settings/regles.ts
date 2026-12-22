@@ -1,3 +1,4 @@
+import { jourLocal, versHeureLocale } from "@/lib/fuseau";
 import type { Inscriptions } from "./schema";
 
 /**
@@ -36,9 +37,9 @@ export function codeDeCategorie(libelle: string): string {
   return /^[A-Z]/.test(code) ? code : `C_${code}`.slice(0, 40);
 }
 
-/** Jour courant en UTC, qui est aussi le jour local à Dakar (UTC+0 toute l'année). */
+/** Jour local de cet instant, dans le fuseau de l'installation (`lib/fuseau.ts`). */
 export function jourDe(instant: Date): string {
-  return instant.toISOString().slice(0, 10);
+  return jourLocal(instant);
 }
 
 /**
@@ -241,7 +242,7 @@ export function assombrirJusquAuSeuil(hex: string, seuil = CONTRASTE_MIN): strin
  */
 export interface CreneauDirect {
   titre: string;
-  /** Début de la session, ISO 8601 (UTC = heure de Dakar). */
+  /** Début de la session, ISO 8601 : heure du programme, lue en UTC. */
   debut: string;
   fin: string;
 }
@@ -282,7 +283,9 @@ export function etatDirect(
   creneaux: readonly CreneauDirect[],
   maintenant: Date,
 ): EtatDirect {
-  const instant = maintenant.getTime();
+  // `maintenant` est un instant réel, les créneaux des heures du programme :
+  // on ramène le premier au mur (`lib/fuseau.ts`), neutre à Dakar.
+  const instant = versHeureLocale(maintenant).getTime();
   const marge = Math.max(0, margeMinutes) * 60_000;
 
   const ordonnes = [...creneaux]

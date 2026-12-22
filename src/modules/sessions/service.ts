@@ -1,3 +1,4 @@
+import { versHeureLocale } from "@/lib/fuseau";
 import type { Prisma } from "@prisma/client";
 import { audit } from "@/lib/audit";
 import { oublierProgramme } from "@/modules/notifications/recap-programme";
@@ -78,7 +79,8 @@ export function calculerPlaces(
   }
   if (
     session.registrationDeadline &&
-    session.registrationDeadline.getTime() < maintenant.getTime()
+    // L'échéance est une heure du programme : « maintenant » est ramené au mur.
+    session.registrationDeadline.getTime() < versHeureLocale(maintenant).getTime()
   ) {
     return { ...base, etat: "CLOTUREE" };
   }
@@ -159,9 +161,9 @@ export async function deleteRoom(id: string, actor: Actor) {
 /**
  * Recompose un instant depuis `jour` + `HH:MM`.
  *
- * Dakar est à UTC toute l'année : l'heure saisie est donc l'heure vécue sur
- * place, sans conversion. Voir le commentaire de `schema.ts` pour le jour où
- * cette hypothèse cesserait d'être vraie.
+ * L'heure saisie est l'heure vécue sur place, enregistrée telle quelle en UTC :
+ * une heure du programme, lue en UTC partout (`lib/fuseau.ts`). Les seules
+ * conversions se font en la comparant à l'horloge.
  */
 function instant(jour: string, heure: string): Date {
   return new Date(`${jour}T${heure}:00.000Z`);

@@ -1,5 +1,6 @@
 "use client";
 
+import { FUSEAU_PROGRAMME, depuisHeureLocale } from "@/lib/fuseau";
 import { useEffect, useState } from "react";
 import { PlayCircle } from "lucide-react";
 import { localeIntl, selon } from "@/lib/langue";
@@ -79,7 +80,8 @@ export function Intermede({
       setRestant(null);
       return;
     }
-    const cible = Date.parse(suivant.debut);
+    // Heure du programme → instant réel, pour la comparer à l'horloge.
+    const cible = depuisHeureLocale(new Date(suivant.debut)).getTime();
     const mesurer = () => setRestant(cible - Date.now());
     mesurer();
     const minuteur = setInterval(mesurer, 1000);
@@ -89,13 +91,14 @@ export function Intermede({
   const message = messages[rang % Math.max(1, messages.length)] ?? null;
   const texte = message ? selon(langue, message) : "";
 
-  /* UTC et non l'horloge du visiteur : les horaires annoncés sont ceux de
-     Dakar, et c'est à eux que le public se réfère, où qu'il se trouve. */
+  /* Heure du programme et non l'horloge du visiteur : les horaires annoncés
+     sont ceux du lieu du Forum, et c'est à eux que le public se réfère, où
+     qu'il se trouve. */
   const heureReprise = suivant
     ? new Intl.DateTimeFormat(localeIntl(langue), {
         hour: "2-digit",
         minute: "2-digit",
-        timeZone: "UTC",
+        timeZone: FUSEAU_PROGRAMME,
       }).format(new Date(suivant.debut))
     : null;
 

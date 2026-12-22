@@ -1,3 +1,4 @@
+import { FUSEAU, FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { calculerPlaces } from "@/modules/sessions/service";
@@ -32,11 +33,17 @@ export interface Rapport {
   lignes: (editionId: string) => Promise<(string | number)[][]>;
 }
 
-const dateCourte = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeZone: "UTC" });
+/** Instants réels (inscription, validation, passage) : fuseau de l'installation. */
+const dateCourte = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeZone: FUSEAU });
 const heureCourte = new Intl.DateTimeFormat("fr-FR", {
   dateStyle: "short",
   timeStyle: "short",
-  timeZone: "UTC",
+  timeZone: FUSEAU,
+});
+/** Jours du programme, enregistrés à minuit UTC. */
+const jourCourt = new Intl.DateTimeFormat("fr-FR", {
+  dateStyle: "short",
+  timeZone: FUSEAU_PROGRAMME,
 });
 
 const STATUT_LABELS: Record<string, string> = {
@@ -145,7 +152,7 @@ const presences: Rapport = {
     });
 
     return lignes.map((ligne) => [
-      dateCourte.format(ligne.day),
+      jourCourt.format(ligne.day),
       heureCourte.format(ligne.scannedAt),
       ligne.participant?.publicId ?? "",
       ligne.participant
@@ -209,7 +216,7 @@ const remplissageSessions: Rapport = {
       const places = calculerPlaces(session, { inscrits, attente });
 
       return [
-        dateCourte.format(session.day),
+        jourCourt.format(session.day),
         `${heure(session.startTime)}–${heure(session.endTime)}`,
         session.titleFr,
         session.room?.name ?? "",

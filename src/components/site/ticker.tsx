@@ -1,3 +1,4 @@
+import { FUSEAU_PROGRAMME } from "@/lib/fuseau";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getActiveEdition, titreEdition } from "@/lib/edition";
 import { localeIntl } from "@/lib/langue";
@@ -36,7 +37,7 @@ export async function Ticker() {
             day: "numeric",
             month: "long",
             year: "numeric",
-            timeZone: "UTC",
+            timeZone: FUSEAU_PROGRAMME,
           }).format(new Date(`${inscriptions.ouvreLe}T00:00:00.000Z`)),
         })
       : inscriptions.ouvertes
