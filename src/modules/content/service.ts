@@ -23,7 +23,7 @@ import type { ContentBlockInput, PostInput } from "./schema";
  * ce qui coûte est la lecture en base, et elle ne dépend ni du thème ni de la
  * langue du visiteur. Décision consignée en C13 / T35.
  */
-const ETIQUETTE_CONTENU = "contenu-public";
+export const ETIQUETTE_CONTENU = "contenu-public";
 
 export interface Actor {
   type: "USER" | "PARTICIPANT" | "SYSTEM";

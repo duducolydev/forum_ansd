@@ -36,7 +36,7 @@ export interface Acteur {
  * éditoriaux, invalidée à l'enregistrement : sans cela, chaque visite paierait
  * une requête pour un document qui change quelques fois par mois.
  */
-const ETIQUETTE_PARAMETRES = "parametres-edition";
+export const ETIQUETTE_PARAMETRES = "parametres-edition";
 
 /** Applique le schéma et ses valeurs par défaut à un document éventuellement ancien. */
 export function lireParametres(edition: Pick<Edition, "settings">): Parametres {

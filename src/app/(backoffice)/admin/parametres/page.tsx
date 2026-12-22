@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Globe2, KeyRound, LayoutTemplate, Radio, Tags } from "lucide-react";
+import { CalendarRange, Globe2, KeyRound, LayoutTemplate, Radio, Tags } from "lucide-react";
 import { LienBouton } from "@/components/ui/bouton";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
@@ -46,6 +46,11 @@ export default async function ParametresPage() {
           </span>
         </div>
         <div className="flex gap-2">
+          {can(session, "editions.manage") && (
+            <LienBouton href="/admin/parametres/editions" icone={CalendarRange}>
+              Éditions
+            </LienBouton>
+          )}
           <LienBouton href="/admin/parametres/categories" icone={Tags}>
             Catégories
           </LienBouton>
