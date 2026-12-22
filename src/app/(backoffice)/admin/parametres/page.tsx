@@ -1,5 +1,13 @@
 import Link from "next/link";
-import { CalendarRange, Globe2, KeyRound, LayoutTemplate, Radio, Tags } from "lucide-react";
+import {
+  Building2,
+  CalendarRange,
+  Globe2,
+  KeyRound,
+  LayoutTemplate,
+  Radio,
+  Tags,
+} from "lucide-react";
 import { LienBouton } from "@/components/ui/bouton";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
@@ -53,6 +61,9 @@ export default async function ParametresPage() {
               Éditions
             </LienBouton>
           )}
+          <LienBouton href="/admin/parametres/organisation" icone={Building2}>
+            Organisation
+          </LienBouton>
           <LienBouton href="/admin/parametres/categories" icone={Tags}>
             Catégories
           </LienBouton>

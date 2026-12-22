@@ -32,6 +32,7 @@ export function AdminSidebar({
   permissions,
   etatInitial,
   logo,
+  sigle = "ANSD",
 }: {
   userName: string;
   roleName: string;
@@ -39,6 +40,8 @@ export function AdminSidebar({
   etatInitial: EtatMenu;
   /** Logo de l'édition (`logoSite`), choisi côté serveur. */
   logo?: ImageLogo;
+  /** Sigle de l'organisation, pour le nom accessible du logo. */
+  sigle?: string;
 }) {
   const chemin = usePathname();
   const [etat, setEtat] = useState<EtatMenu>(etatInitial);
@@ -107,7 +110,7 @@ export function AdminSidebar({
            */
           <Link
             href="/admin"
-            aria-label="Forum ANSD — tableau de bord"
+            aria-label={`Forum ${sigle} — tableau de bord`}
             className="self-center rounded-lg bg-white/95 px-3 py-2"
           >
             <LogoForum alt="" taille="h-14" prioritaire logo={logo} />

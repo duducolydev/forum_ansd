@@ -5,8 +5,7 @@ import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { getActiveEdition } from "@/lib/edition";
 import { fileStorage } from "@/lib/storage";
-import { detecterImageDeposee } from "@/lib/image-deposee";
-import { dimensionsPng } from "./logo";
+import { LOGO_MAX_OCTETS, verifierLogoPng } from "./logo";
 import { enqueueBadgeRefresh } from "@/modules/badges/jobs";
 import {
   categorieSchema,
@@ -488,12 +487,8 @@ export async function creerCategorie(
 
 export { categorieSchema, identiteSchema };
 
-/**
- * Poids maximal du logo de l'édition : 1 Mo. Il est copié dans **chaque**
- * badge, et le logo livré pèse 94 Ko pour que 500 badges se rendent en
- * quelques minutes. Le formulaire réduit l'image à 1 600 px avant l'envoi.
- */
-export const LOGO_EDITION_MAX_OCTETS = 1024 * 1024;
+/** Poids maximal du logo de l'édition (cf. `settings/logo.ts`). */
+export const LOGO_EDITION_MAX_OCTETS = LOGO_MAX_OCTETS;
 
 /**
  * Dépose le logo de l'édition (22 décembre 2026).
@@ -512,17 +507,9 @@ export async function enregistrerLogoEdition(
   octets: Buffer,
   acteur: Acteur,
 ): Promise<void> {
-  if (octets.length === 0) throw new ParametreRuleError("Le fichier est vide.");
-  if (octets.length > LOGO_EDITION_MAX_OCTETS) {
-    throw new ParametreRuleError("Le logo dépasse 1 Mo.");
-  }
-  const { type } = detecterImageDeposee(octets);
-  const dimensions = type?.type === "image/png" ? dimensionsPng(octets) : null;
-  if (!dimensions) {
-    throw new ParametreRuleError(
-      "Le logo doit être un PNG : c'est le seul format que toutes les messageries affichent.",
-    );
-  }
+  const verdict = verifierLogoPng(octets);
+  if ("refus" in verdict) throw new ParametreRuleError(verdict.refus);
+  const dimensions = verdict;
 
   const edition = await prisma.edition.findUniqueOrThrow({ where: { id: editionId } });
   const parametres = lireParametres(edition);

@@ -331,26 +331,29 @@ export function declenchement(key: string): string | null {
  * « {{programme}} » tel quel et laisse croire à un modèle cassé (`catalogue.
  * test.ts` le vérifie).
  */
+/** Adresse des liens d'exemple ; `exemplesPour` la remplace par celle du site. */
+const SITE_EXEMPLE = "https://forum.example.org";
+
 export const EXEMPLES: Record<string, string> = {
   prenom: "Aminata",
   nom: "Sow",
   identifiant: "FID26-7K3M2P",
   code6: "123456",
   minutes: "15",
-  lien_connexion: "https://forum2026.ansd.sn/mon-espace/lien/xxxxx",
-  lien_inscription: "https://forum2026.ansd.sn/inscription?inv=xxxxx",
-  lien_espace: "https://forum2026.ansd.sn/mon-espace",
-  lien_badge: "https://forum2026.ansd.sn/mon-espace",
-  lien_validation: "https://forum2026.ansd.sn/connexion/valider/xxxxx",
-  lien_session: "https://forum2026.ansd.sn/programme/panel-donnees-ouvertes",
-  lien_programme: "https://forum2026.ansd.sn/programme",
-  lien_direct: "https://forum2026.ansd.sn/direct",
-  lien_evaluation: "https://forum2026.ansd.sn/evaluation",
-  lien_newsletter: "https://forum2026.ansd.sn/newsletters/lettre-no3",
-  lien_fichier: "https://forum2026.ansd.sn/api/v1/newsletters/xxxxx/fichier",
+  lien_connexion: `${SITE_EXEMPLE}/mon-espace/lien/xxxxx`,
+  lien_inscription: `${SITE_EXEMPLE}/inscription?inv=xxxxx`,
+  lien_espace: `${SITE_EXEMPLE}/mon-espace`,
+  lien_badge: `${SITE_EXEMPLE}/mon-espace`,
+  lien_validation: `${SITE_EXEMPLE}/connexion/valider/xxxxx`,
+  lien_session: `${SITE_EXEMPLE}/programme/panel-donnees-ouvertes`,
+  lien_programme: `${SITE_EXEMPLE}/programme`,
+  lien_direct: `${SITE_EXEMPLE}/direct`,
+  lien_evaluation: `${SITE_EXEMPLE}/evaluation`,
+  lien_newsletter: `${SITE_EXEMPLE}/newsletters/lettre-no3`,
+  lien_fichier: `${SITE_EXEMPLE}/api/v1/newsletters/xxxxx/fichier`,
   date_limite: "15 octobre 2026",
   referent_bloc:
-    "Votre délégation est accompagnée par Fatou NDIAYE (fatou.ndiaye@ansd.sn, +221 33 869 21 39).",
+    "Votre délégation est accompagnée par Fatou NDIAYE (fatou.ndiaye@example.org, +221 33 869 21 39).",
   session: "Panel 3 — Données ouvertes et redevabilité",
   changements:
     "  Horaire : mardi 24 novembre, 11:30 - 13:00 (au lieu de 10:15 - 11:00)\n  Salle : Amphithéatre",
@@ -372,3 +375,14 @@ export const EXEMPLES: Record<string, string> = {
   membre_email: "awa.diop@example.sn",
   membre_organisation: "INSTAT",
 };
+
+/**
+ * Les mêmes exemples, avec les liens sur l'adresse du site (22 décembre
+ * 2026) : l'aperçu montre des liens qui ressemblent à ceux qui partiront.
+ */
+export function exemplesPour(racine: string): Record<string, string> {
+  const site = racine.replace(/\/+$/, "");
+  return Object.fromEntries(
+    Object.entries(EXEMPLES).map(([cle, valeur]) => [cle, valeur.replaceAll(SITE_EXEMPLE, site)]),
+  );
+}

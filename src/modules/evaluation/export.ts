@@ -133,7 +133,10 @@ const JOUR_EXPORT = new Intl.DateTimeFormat("fr-FR", {
  * `jour:AAAA-MM-JJ` et `session:<id>` (`programme.ts`) : le jour est écrit en
  * toutes lettres, la session prend son intitulé, à défaut sa valeur brute.
  */
-function libelle(valeur: string, sessions: ReadonlyMap<string, string>): string {
+function libelle(valeur: string, sessions: ReadonlyMap<string, string>, paysHote?: string): string {
+  // A2 garde la valeur `senegal` pour « le pays hôte » : son libellé suit les
+  // réglages de l'organisation (22 décembre 2026).
+  if (valeur === "senegal" && paysHote) return paysHote;
   if (valeur.startsWith(PREFIXE_SESSION)) return sessions.get(valeur) ?? valeur;
   if (valeur.startsWith(PREFIXE_JOUR)) {
     const date = new Date(`${valeur.slice(PREFIXE_JOUR.length)}T00:00:00.000Z`);
@@ -153,14 +156,15 @@ export const EVALUATION_REPORT_COLUMNS = [
 function afficher(
   valeur: Prisma.JsonValue | undefined,
   sessions: ReadonlyMap<string, string>,
+  paysHote?: string,
 ): string {
   if (valeur === undefined || valeur === null) return "";
   if (Array.isArray(valeur)) {
     return valeur
-      .map((item) => (typeof item === "string" ? libelle(item, sessions) : item))
+      .map((item) => (typeof item === "string" ? libelle(item, sessions, paysHote) : item))
       .join(" | ");
   }
-  if (typeof valeur === "string") return libelle(valeur, sessions);
+  if (typeof valeur === "string") return libelle(valeur, sessions, paysHote);
   if (typeof valeur === "object") return JSON.stringify(valeur);
   return String(valeur);
 }
@@ -175,6 +179,8 @@ export function ligneEvaluation(
   },
   /** `session:<id>` → intitulé (`libellesSessions` dans `service.ts`). */
   sessions: ReadonlyMap<string, string> = new Map(),
+  /** Nom du pays hôte, pour la réponse A2 `senegal` ; « Sénégal » à défaut. */
+  paysHote?: string,
 ): (string | number)[] {
   const answers =
     response.answers !== null &&
@@ -191,7 +197,7 @@ export function ligneEvaluation(
         ? (response.name ?? "")
         : key === "f3Email"
           ? (response.email ?? "")
-          : afficher(answers[key], sessions),
+          : afficher(answers[key], sessions, paysHote),
     ),
   ];
 }

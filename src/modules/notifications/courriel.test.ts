@@ -151,6 +151,27 @@ describe("gabarit", () => {
     expect(html).toContain('alt="ANSD — 20 ans"');
   });
 
+  it("prend le logo secondaire de l'organisation, à la hauteur de son rapport", () => {
+    const html = gabaritCourriel({
+      corps: "<p>Bonjour.</p>",
+      langue: "fr",
+      baseUrl: "https://forum.example.org/",
+      pied: {
+        ...PIED,
+        logoOrganisation: {
+          src: "/api/v1/organisation/logo/secondaire?v=abcdef123456",
+          largeur: 200,
+          hauteur: 100,
+          alt: "INS — 50 ans",
+        },
+      },
+    });
+    expect(html).toContain(
+      'src="https://forum.example.org/api/v1/organisation/logo/secondaire?v=abcdef123456" width="66" height="33" alt="INS — 50 ans"',
+    );
+    expect(html).not.toContain("LOGO-ANSD-20ans");
+  });
+
   it("n'emploie ni WebP, ni flexbox, ni variable CSS", () => {
     // Outlook rend le HTML avec le moteur de Word : aucun des trois n'y existe.
     const html = gabarit("Bonjour.");

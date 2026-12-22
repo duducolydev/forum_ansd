@@ -1,9 +1,11 @@
 "use client";
 
-import { useActionState, useState, type ReactNode } from "react";
+import { useActionState, useMemo, useState, type ReactNode } from "react";
 import { useLocale } from "next-intl";
 import Link from "next/link";
 import { lireLangue, selon, type Langue } from "@/lib/langue";
+import { PAYS } from "@/lib/pays";
+import { usePaysHote } from "@/components/pays-hote";
 import { envoyerEvaluationAction } from "../actions";
 import { basculerA3, estPanel, SANS_PANEL, type ProgrammeEvaluation } from "../programme";
 
@@ -48,8 +50,19 @@ const organisations = [
   choix("media", "Média", "Media", "Meios de comunicação"),
   choix("other", "Autre", "Other", "Outro"),
 ];
-const pays = [
-  choix("senegal", "Sénégal", "Senegal", "Senegal"),
+/**
+ * A2 : la valeur `senegal` désigne le pays hôte, quel qu'il soit ; son libellé
+ * suit les réglages de l'organisation (22 décembre 2026).
+ */
+function choixPays(code: string) {
+  const hote = PAYS.find((candidat) => candidat.code === code) ?? {
+    fr: "Sénégal",
+    en: "Senegal",
+    pt: "Senegal",
+  };
+  return [choix("senegal", hote.fr, hote.en, hote.pt), ...AUTRES_PAYS];
+}
+const AUTRES_PAYS = [
   choix("africa", "Autre pays d’Afrique", "Another African country", "Outro país africano"),
   choix("outside", "Hors d’Afrique", "Outside Africa", "Fora de África"),
 ];
@@ -578,6 +591,8 @@ export function EvaluationForm({ programme }: { programme: ProgrammeEvaluation }
   const a3Repondu = panelsChoisis.length > 0;
   const suitesChoisies = choixPlusieurs.e2 ?? [];
   const paysChoisi = choixUn.a2;
+  const codePaysHote = usePaysHote();
+  const pays = useMemo(() => choixPays(codePaysHote), [codePaysHote]);
   const aSuiviUnPanel = panelsChoisis.some(estPanel);
   // A3 change : C3 (sessions les plus appréciées) ne garde que les panels
   // encore suivis.

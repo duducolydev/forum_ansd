@@ -247,7 +247,7 @@ describe("habillage des listes de présence", () => {
     lignes: [],
     lignesVides: 3,
     logoForumDataUrl: LOGO_FORUM,
-    logoAnsdDataUrl: LOGO_ANSD,
+    logoOrganisationDataUrl: LOGO_ANSD,
   };
 
   it("place le logo du Forum à droite du titre, dans l'en-tête", () => {

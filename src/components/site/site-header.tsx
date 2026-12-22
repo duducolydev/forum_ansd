@@ -1,12 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Images, Ticket, UserPlus } from "lucide-react";
 import { getServerTheme } from "@/lib/theme";
 import { languesProposees } from "@/i18n/locale";
-import { getActiveEdition } from "@/lib/edition";
+import { getActiveEdition, titreEdition } from "@/lib/edition";
 import { heureOuverture } from "@/lib/ouverture";
 import { parametresPourGabarit } from "@/modules/settings/service";
+import { organisationPourAffichage } from "@/modules/organisation/service";
+import { logoPrincipal } from "@/modules/organisation/logos";
 import { MiniCountdown } from "@/components/home/MiniCountdown";
 import { ThemeToggle } from "./theme-toggle";
 import { LocaleSwitcher } from "./locale-switcher";
@@ -38,11 +40,17 @@ export const SUR_ENTETE =
  * Cible du compte à rebours. Une base injoignable ne doit pas empêcher la
  * barre de navigation de s'afficher : sans cible, pas de compteur.
  */
-async function cibleCompteur(): Promise<{ cible: string; fin: string } | null> {
+async function cibleCompteur(
+  langue: string,
+): Promise<{ cible: string; fin: string; titre: string } | null> {
   try {
     const edition = await getActiveEdition();
     const ouverture = await heureOuverture(edition);
-    return { cible: ouverture.toISOString(), fin: edition.endDate.toISOString() };
+    return {
+      cible: ouverture.toISOString(),
+      fin: edition.endDate.toISOString(),
+      titre: titreEdition(edition, langue),
+    };
   } catch {
     return null;
   }
@@ -52,7 +60,11 @@ export async function SiteHeader() {
   const t = await getTranslations("nav");
   const theme = await getServerTheme();
   const langues = await languesProposees();
-  const compteur = await cibleCompteur();
+  const locale = await getLocale();
+  const compteur = await cibleCompteur(locale);
+  const organisation = await organisationPourAffichage();
+  const logoOrganisation = logoPrincipal(organisation);
+  const nomAccueil = [organisation.sigle, compteur?.titre, t("home")].filter(Boolean).join(" — ");
   const { logo: logoEdition } = await parametresPourGabarit();
   // L'anneau est calé sur le globe du logo livré : il n'a rien à faire sur
   // un autre logo (22 décembre 2026).
@@ -90,26 +102,26 @@ export async function SiteHeader() {
       {/*
         Barre de 80 px sur téléphone, 104 px sur grand écran : le logo du Forum
         y passe de 64 à 80 px de haut (demande du commanditaire, 28 septembre
-        2026), précédé du logo de l'ANSD. Le cadre s'élargit à 1 400 px pour
+        2026), précédé du logo de l'organisation. Le cadre s'élargit à 1 400 px pour
         que logos, menu et boutons tiennent sur une ligne ; en dessous de
         1 280 px, le menu passe dans le tiroir mobile plutôt que de se tasser.
       */}
       <div className="mx-auto flex h-[80px] max-w-[1400px] items-center justify-between gap-3 px-6 lg:h-[104px]">
         {/*
-          Les deux logos forment un seul lien vers l'accueil : l'ANSD à gauche,
+          Les deux logos forment un seul lien vers l'accueil : l'organisation à gauche,
           organisatrice, puis le Forum. Le lien reçoit un nom accessible
           explicite et les images, décoratives ici, un texte vide.
         */}
         <Link
           href="/"
-          aria-label="ANSD — Forum international sur les données — accueil"
+          aria-label={nomAccueil}
           className="entete-logos focus-visible:outline-ansd-bleu-nuit flex shrink-0 items-center gap-2.5 rounded-xl sm:gap-3.5"
         >
           <Image
-            src="/images/logo-ansd.webp"
+            src={logoOrganisation.src}
             alt=""
-            width={269}
-            height={172}
+            width={logoOrganisation.largeur}
+            height={logoOrganisation.hauteur}
             unoptimized
             priority
             className="h-10 w-auto sm:h-12 lg:h-16"

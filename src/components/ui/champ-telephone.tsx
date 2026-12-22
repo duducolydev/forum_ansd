@@ -4,6 +4,7 @@ import { selon, type Langue } from "@/lib/langue";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getCountries, getCountryCallingCode } from "libphonenumber-js/min";
 import { joindreTelephone, listeIndicatifs, separerTelephone } from "@/lib/telephone";
+import { usePaysHote } from "@/components/pays-hote";
 
 /**
  * Téléphone avec indicatif du pays.
@@ -60,7 +61,8 @@ export function ChampTelephone({
    */
   const [indicatifs, setIndicatifs] = useState(INDICATIFS_NEUTRES);
   useEffect(() => setIndicatifs(listeIndicatifs(langue)), [langue]);
-  const initial = useMemo(() => separerTelephone(defaultValue), [defaultValue]);
+  const paysHote = usePaysHote();
+  const initial = useMemo(() => separerTelephone(defaultValue, paysHote), [defaultValue, paysHote]);
   const refIndicatif = useRef<HTMLSelectElement>(null);
   const refNumero = useRef<HTMLInputElement>(null);
 
@@ -73,13 +75,13 @@ export function ChampTelephone({
       if (!refIndicatif.current || !refNumero.current || refNumero.current.disabled) return;
       evenement.formData.set(
         name,
-        joindreTelephone(refIndicatif.current.value, refNumero.current.value),
+        joindreTelephone(refIndicatif.current.value, refNumero.current.value, paysHote),
       );
     }
 
     formulaire.addEventListener("formdata", recombiner);
     return () => formulaire.removeEventListener("formdata", recombiner);
-  }, [name]);
+  }, [name, paysHote]);
 
   return (
     <div className="flex gap-2">

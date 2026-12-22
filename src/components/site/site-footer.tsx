@@ -1,9 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Mail, MapPin, Phone, Send, ShieldCheck } from "lucide-react";
 import { getActiveEdition } from "@/lib/edition";
 import { parametresPourGabarit } from "@/modules/settings/service";
+import { organisationPourAffichage } from "@/modules/organisation/service";
+import {
+  altLogoSecondaire,
+  initiativeOrganisation,
+  logoSecondaire,
+} from "@/modules/organisation/logos";
 import { RESEAUX_LABELS, type Reseau } from "@/modules/settings/schema";
 import { IconeReseau } from "./icone-reseau";
 import { LienNousEcrire } from "@/modules/contact/components/lien-nous-ecrire";
@@ -42,7 +48,13 @@ async function villeEdition(): Promise<string | null> {
 export async function SiteFooter() {
   const t = await getTranslations("nav");
   const tc = await getTranslations("constellation.footer");
-  const [{ piedDePage }, ville] = await Promise.all([parametresPourGabarit(), villeEdition()]);
+  const [{ piedDePage }, ville, organisation, locale] = await Promise.all([
+    parametresPourGabarit(),
+    villeEdition(),
+    organisationPourAffichage(),
+    getLocale(),
+  ]);
+  const logo = logoSecondaire(organisation);
 
   const reseaux = piedDePage.reseaux.filter((entree) => entree.url.trim().length > 0);
 
@@ -52,7 +64,8 @@ export async function SiteFooter() {
         {/* Titre décoratif : le texte reste lisible (blanc sur bleu nuit,
             dégradé animé sur « Dakar. » seulement). */}
         {/*
-         * Logo des 20 ans de l'ANSD en face du titre (29 septembre 2026).
+         * Logo secondaire de l'organisation en face du titre (29 septembre
+         * 2026 : celui des 20 ans de l'ANSD ; réglable depuis le 22 décembre).
          *
          * Sur grand écran, il est ancré en bas à droite du titre, dans la place
          * que laisse « à Dakar. », plus court que « Rendez-vous » : les deux ne
@@ -72,10 +85,10 @@ export async function SiteFooter() {
             )}
           </p>
           <Image
-            src="/images/logo-ansd-20-ans.webp"
-            alt={tc("anniversaryLogo")}
-            width={800}
-            height={646}
+            src={logo.src}
+            alt={altLogoSecondaire(organisation, locale)}
+            width={logo.largeur}
+            height={logo.hauteur}
             unoptimized
             className="mt-8 block h-auto w-[clamp(9rem,42vw,13rem)] drop-shadow-[0_0_28px_rgba(120,170,220,0.25)] lg:absolute lg:right-0 lg:bottom-0 lg:mt-0 lg:w-[clamp(9rem,16vw,14rem)]"
           />
@@ -83,7 +96,7 @@ export async function SiteFooter() {
 
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
           <div>
-            <p className="font-bold text-white">{tc("initiative")}</p>
+            <p className="font-bold text-white">{initiativeOrganisation(organisation, locale)}</p>
             {piedDePage.organisation && (
               <p className="mt-3 flex max-w-[40ch] items-start gap-2 text-sm">
                 <MapPin aria-hidden size={15} className="mt-0.5 shrink-0 opacity-70" />

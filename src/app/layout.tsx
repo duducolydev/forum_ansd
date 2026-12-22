@@ -7,7 +7,10 @@ import { getActiveEdition, titreEdition } from "@/lib/edition";
 import { plageDeDates } from "@/lib/dates-edition";
 import { selon } from "@/lib/langue";
 import { parametresPourGabarit } from "@/modules/settings/service";
+import { organisationPourAffichage } from "@/modules/organisation/service";
+import { initiativeOrganisation } from "@/modules/organisation/logos";
 import { cssDuTheme } from "@/modules/settings/theme-css";
+import { FournisseurPaysHote } from "@/components/pays-hote";
 import { CLASSES_POLICE, inter, outfit, sora, spaceGrotesk } from "./polices";
 import "./globals.css";
 
@@ -17,29 +20,31 @@ const BASE_URL = new URL(process.env.PUBLIC_BASE_URL ?? "http://localhost:3000")
  * Métadonnées du site, tirées de l'édition active (22 décembre 2026) : le
  * titre, les dates et la ville étaient écrits en dur.
  *
- * « ANSD » reste écrit ici en attendant les réglages de l'organisation.
- * Comme le gabarit, ces métadonnées ne doivent jamais faire échouer une page :
+ * Le sigle et la mention « Une initiative de… » viennent des réglages de
+ * l'organisation, qui ne font jamais échouer la page. Comme le gabarit, ces métadonnées ne doivent jamais faire échouer une page :
  * sans édition lisible, le site garde un titre générique.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getLocale();
+  const [locale, organisation] = await Promise.all([getLocale(), organisationPourAffichage()]);
+  const { sigle } = organisation;
   try {
     const edition = await getActiveEdition();
     const titre = titreEdition(edition, locale);
     const dates = plageDeDates(edition.startDate, edition.endDate, locale);
+    const portail = selon(locale, {
+      fr: `Portail du ${titre}, ${dates}, ${edition.city}.`,
+      en: `Portal of the ${titre}, ${dates}, ${edition.city}.`,
+      pt: `Portal do ${titre}, ${dates}, ${edition.city}.`,
+    });
     return {
       metadataBase: BASE_URL,
-      title: { default: `${titre} — ANSD`, template: `%s — ${titre}` },
-      description: selon(locale, {
-        fr: `Portail du ${titre} de l'ANSD, ${dates}, ${edition.city}.`,
-        en: `Portal of the ${titre} of ANSD, ${dates}, ${edition.city}.`,
-        pt: `Portal do ${titre} da ANSD, ${dates}, ${edition.city}.`,
-      }),
-      openGraph: { type: "website", siteName: `${titre} — ANSD`, locale: "fr_FR" },
+      title: { default: `${titre} — ${sigle}`, template: `%s — ${titre}` },
+      description: `${portail} ${initiativeOrganisation(organisation, locale)}.`,
+      openGraph: { type: "website", siteName: `${titre} — ${sigle}`, locale: "fr_FR" },
     };
   } catch (erreur) {
     console.error("Édition indisponible, métadonnées génériques.", erreur);
-    return { metadataBase: BASE_URL, title: { default: "ANSD", template: "%s — ANSD" } };
+    return { metadataBase: BASE_URL, title: { default: sigle, template: `%s — ${sigle}` } };
   }
 }
 
@@ -51,7 +56,10 @@ export default async function RootLayout({
   const locale = await getLocale();
   const messages = await getMessages();
   const theme = await getServerTheme();
-  const parametres = await parametresPourGabarit();
+  const [parametres, organisation] = await Promise.all([
+    parametresPourGabarit(),
+    organisationPourAffichage(),
+  ]);
 
   const classePolice = CLASSES_POLICE[parametres.theme.police] ?? inter.variable;
   const nonce = (await headers()).get("x-nonce") ?? undefined;
@@ -94,7 +102,7 @@ export default async function RootLayout({
         className={`${sora.variable} ${outfit.variable} ${spaceGrotesk.variable} ${classePolice} antialiased`}
       >
         <NextIntlClientProvider locale={locale} messages={messages}>
-          {children}
+          <FournisseurPaysHote code={organisation.paysHote}>{children}</FournisseurPaysHote>
         </NextIntlClientProvider>
       </body>
     </html>

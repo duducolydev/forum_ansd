@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { renderHtmlToPdf } from "@/lib/pdf";
 import { datesDuForum } from "@/modules/badges/dates";
 import { logoDataUrl, renderNewsletterPdfHtml } from "@/modules/newsletters/pdf";
+import { organisationPourAffichage } from "@/modules/organisation/service";
 import { slugDepuisTitre } from "@/modules/newsletters/schema";
 
 /**
@@ -46,6 +47,7 @@ export async function GET(
     corps: newsletter.bodyFr,
     images: newsletter.images,
     logoDataUrl: await logoDataUrl(),
+    organisation: (await organisationPourAffichage()).nomFr,
   });
 
   const pdf = await renderHtmlToPdf(html, { format: "A4" });

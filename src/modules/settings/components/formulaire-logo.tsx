@@ -13,8 +13,36 @@ import { Panneau, Retour } from "./champs";
 
 const etatInitial: EtatAction = {};
 
+type ActionLogo = (etat: EtatAction, formData: FormData) => Promise<EtatAction>;
+
+/** Logo de l'édition (22 décembre 2026). */
+export function FormulaireLogo({
+  logo,
+  depose,
+  limiteOctets,
+}: {
+  logo: ImageLogo;
+  depose: boolean;
+  limiteOctets: number;
+}) {
+  return (
+    <FormulaireLogoDepose
+      titre="Logo de l'édition"
+      description="Paraît sur le site, dans le BackOffice, sur les badges, les feuilles d'émargement, les newsletters et les courriels. PNG à fond transparent, 1 Mo au plus après réduction. Sans logo déposé, le logo livré avec le portail reste en place."
+      mentionDepose="Logo déposé pour cette édition."
+      confirmationRetrait="Le logo livré avec le portail reprendra sa place partout. Les badges déjà générés gardent le logo retiré."
+      logo={logo}
+      depose={depose}
+      limiteOctets={limiteOctets}
+      televerser={televerserLogoEditionAction}
+      retirer={retirerLogoEditionAction}
+    />
+  );
+}
+
 /**
- * Logo de l'édition (22 décembre 2026).
+ * Dépôt d'un logo PNG : celui de l'édition, ou ceux de l'organisation
+ * (`/admin/parametres/organisation`).
  *
  * Le fichier part **dès qu'il est choisi**, comme le logo d'un sponsor : choisir
  * un fichier est l'intention de l'envoyer. Il est d'abord réduit dans le
@@ -22,17 +50,29 @@ const etatInitial: EtatAction = {};
  * chaque badge. Un fichier qui reste au-dessus d'1 Mo est refusé ici, devant
  * l'agent, avant tout envoi.
  */
-export function FormulaireLogo({
+export function FormulaireLogoDepose({
+  titre,
+  description,
+  mentionDepose,
+  confirmationRetrait,
   logo,
   depose,
   limiteOctets,
+  televerser,
+  retirer,
 }: {
+  titre: string;
+  description: string;
+  mentionDepose: string;
+  confirmationRetrait: string;
+  televerser: ActionLogo;
+  retirer: () => Promise<EtatAction>;
   /** Logo en place : le logo déposé, ou celui livré avec le portail. */
   logo: ImageLogo;
   depose: boolean;
   limiteOctets: number;
 }) {
-  const [etat, action, envoiEnCours] = useActionState(televerserLogoEditionAction, etatInitial);
+  const [etat, action, envoiEnCours] = useActionState(televerser, etatInitial);
   const [refus, setRefus] = useState<string | null>(null);
   const [reduction, setReduction] = useState(false);
   const [retrait, setRetrait] = useState<EtatAction>({});
@@ -78,10 +118,7 @@ export function FormulaireLogo({
   const enCours = envoiEnCours || reduction;
 
   return (
-    <Panneau
-      titre="Logo de l'édition"
-      description="Paraît sur le site, dans le BackOffice, sur les badges, les feuilles d'émargement, les newsletters et les courriels. PNG à fond transparent, 1 Mo au plus après réduction. Sans logo déposé, le logo livré avec le portail reste en place."
-    >
+    <Panneau titre={titre} description={description}>
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- servi par une route contrôlée, hors optimiseur */}
@@ -91,7 +128,7 @@ export function FormulaireLogo({
             className="border-border bg-bg max-h-20 rounded-lg border object-contain p-2"
           />
           <span className="text-text-3 text-xs">
-            {depose ? "Logo déposé pour cette édition." : "Logo livré avec le portail."}
+            {depose ? mentionDepose : "Logo livré avec le portail."}
           </span>
         </div>
 
@@ -120,15 +157,14 @@ export function FormulaireLogo({
               disabled={retraitEnCours}
               onClick={auClicConfirme(
                 {
-                  titre: "Retirer le logo de l'édition ?",
-                  texte:
-                    "Le logo livré avec le portail reprendra sa place partout. Les badges déjà générés gardent le logo retiré.",
+                  titre: `Retirer le ${titre.charAt(0).toLowerCase()}${titre.slice(1)} ?`,
+                  texte: confirmationRetrait,
                   confirmer: "Retirer le logo",
                   ton: "danger",
                 },
                 () =>
                   startTransition(async () => {
-                    const resultat = await retirerLogoEditionAction();
+                    const resultat = await retirer();
                     setRetrait(resultat);
                     if (!resultat.erreur) router.refresh();
                   }),

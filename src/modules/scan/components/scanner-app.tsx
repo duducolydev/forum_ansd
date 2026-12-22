@@ -491,7 +491,7 @@ export function ScannerApp({ nomAgent }: { nomAgent: string }) {
               id="recherche"
               value={recherche}
               onChange={(evenement) => setRecherche(evenement.target.value)}
-              placeholder="Sow, ANSD, FID26-…"
+              placeholder="Nom, organisation ou identifiant"
               className="w-full rounded-lg border border-white/20 bg-[#132436] px-3 py-2.5 text-sm"
             />
             <ul className="mt-3 flex flex-col gap-2">

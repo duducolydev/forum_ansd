@@ -364,7 +364,19 @@ export interface PiedCourriel {
    * logo déposé de l'édition, à défaut le PNG livré avec le code.
    */
   logo?: ImageLogo;
+  /**
+   * Logo secondaire de l'organisation, à droite du bandeau, avec son texte de
+   * remplacement (22 décembre 2026). À défaut, celui des 20 ans de l'ANSD.
+   */
+  logoOrganisation?: ImageLogo & { alt: string };
 }
+
+/** Logo des 20 ans de l'ANSD, en PNG : celui du bandeau sans réglage de l'organisation. */
+const LOGO_ORGANISATION_LIVRE: ImageLogo = {
+  src: "/images/LOGO-ANSD-20ans-transparent.png",
+  largeur: 1756,
+  hauteur: 1418,
+};
 
 /**
  * Enveloppe complète d'un message.
@@ -390,16 +402,26 @@ export function gabaritCourriel(options: {
   const logoForum = pied.logo ?? LOGO_COURRIEL_LIVRE;
   const hauteurLogo = Math.max(1, Math.round((150 * logoForum.hauteur) / logoForum.largeur));
 
-  const altForum = selon(langue, {
-    fr: "Forum international sur les données",
-    en: "International Data Forum",
-    pt: "Fórum Internacional sobre Dados",
-  });
-  const altAnsd = selon(langue, {
-    fr: "ANSD — 20 ans",
-    en: "ANSD — 20 years",
-    pt: "ANSD — 20 anos",
-  });
+  const altForum =
+    pied.edition ||
+    selon(langue, {
+      fr: "Forum international sur les données",
+      en: "International Data Forum",
+      pt: "Fórum Internacional sobre Dados",
+    });
+  // 66 px de large, la hauteur suit le rapport du logo.
+  const logoOrganisation = pied.logoOrganisation ?? LOGO_ORGANISATION_LIVRE;
+  const hauteurOrganisation = Math.max(
+    1,
+    Math.round((66 * logoOrganisation.hauteur) / logoOrganisation.largeur),
+  );
+  const altOrganisation =
+    pied.logoOrganisation?.alt ??
+    selon(langue, {
+      fr: "ANSD — 20 ans",
+      en: "ANSD — 20 years",
+      pt: "ANSD — 20 anos",
+    });
   const visiter = selon(langue, {
     fr: "Site du Forum",
     en: "Forum website",
@@ -445,7 +467,7 @@ ${preheader}
 <img src="${racine}${echapper(logoForum.src)}" width="150" height="${hauteurLogo}" alt="${echapper(altForum)}" style="display:block;border:0;outline:none;width:150px;height:auto;">
 </td>
 <td align="right" valign="middle">
-<img src="${racine}/images/LOGO-ANSD-20ans-transparent.png" width="66" height="53" alt="${echapper(altAnsd)}" style="display:block;border:0;outline:none;width:66px;height:auto;">
+<img src="${racine}${echapper(logoOrganisation.src)}" width="66" height="${hauteurOrganisation}" alt="${echapper(altOrganisation)}" style="display:block;border:0;outline:none;width:66px;height:auto;">
 </td>
 </tr>
 </table>

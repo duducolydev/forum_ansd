@@ -1,5 +1,11 @@
 import { lireLangue, traduire, type Langue } from "@/lib/langue";
 import { logoCourriel } from "@/modules/settings/logo";
+import { organisationSansEchec } from "@/modules/organisation/service";
+import {
+  altLogoSecondaire,
+  logoSecondaireCourriel,
+  nomOrganisation,
+} from "@/modules/organisation/logos";
 import { lireParametres } from "@/modules/settings/service";
 import type { NotificationTemplate, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
@@ -55,13 +61,16 @@ export async function piedDeCourriel(editionId: string, langue: Locale): Promise
     },
   });
 
+  // Lecture sans cache Next : ce code tourne aussi dans le worker.
+  const organisation = await organisationSansEchec();
+  const logoOrganisation = {
+    ...logoSecondaireCourriel(organisation),
+    alt: altLogoSecondaire(organisation, langue),
+  };
+
   const pied: PiedCourriel = edition
     ? {
-        organisation: traduire(langue, {
-          fr: "Agence nationale de la Statistique et de la Démographie (ANSD)",
-          en: "National Agency for Statistics and Demography (ANSD)",
-          pt: "Agência Nacional de Estatística e Demografia (ANSD)",
-        }),
+        organisation: `${nomOrganisation(organisation, langue)} (${organisation.sigle})`,
         edition: traduire(langue, {
           fr: edition.title,
           en: edition.titleEn,
@@ -69,10 +78,11 @@ export async function piedDeCourriel(editionId: string, langue: Locale): Promise
         }),
         quand: `${periode(edition.startDate, edition.endDate, langue)} · ${edition.venue}, ${edition.city}`,
         logo: logoCourriel(lireParametres(edition).logo),
+        logoOrganisation,
       }
     : // Une édition introuvable ne doit pas empêcher un message de partir : le
       // pied se réduit, le corps reste intact.
-      { organisation: "ANSD", edition: "", quand: "" };
+      { organisation: organisation.sigle, edition: "", quand: "", logoOrganisation };
 
   piedsEnCache.set(cle, { expire: Date.now() + PEREMPTION_PIED_MS, edition: pied });
   return pied;

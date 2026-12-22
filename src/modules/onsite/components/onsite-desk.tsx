@@ -15,6 +15,7 @@ import { ArrowLeft, ArrowRight, Printer, UserCheck, UserPlus } from "lucide-reac
 import { Bouton } from "@/components/ui/bouton";
 import { ChampTelephone } from "@/components/ui/champ-telephone";
 import { ChampPays } from "@/components/ui/champ-pays";
+import { usePaysHote } from "@/components/pays-hote";
 
 const champ = "border-border bg-bg text-text w-full rounded-lg border px-3 py-2.5 text-sm";
 const etiquette = "text-text-3 text-xs font-semibold";
@@ -57,6 +58,8 @@ export function OnsiteDesk({
   checkpoints: { id: string; name: string; zoneCode: string }[];
 }) {
   const [terme, setTerme] = useState("");
+  /** Pays proposé à la création : le pays hôte, présenté sous son nom (« SN » → Sénégal). */
+  const paysHote = usePaysHote();
   const [candidats, setCandidats] = useState<Candidat[]>([]);
   /*
    * Le point de contrôle est déduit, plus choisi (17 novembre 2026) : on badge
@@ -209,7 +212,7 @@ export function OnsiteDesk({
             autoFocus
             value={terme}
             onChange={(evenement) => setTerme(evenement.target.value)}
-            placeholder="Sow, ANSD, FID26-…"
+            placeholder="Nom, organisation ou identifiant"
             className={`${champ} mt-1.5`}
           />
         </div>
@@ -338,7 +341,7 @@ export function OnsiteDesk({
                 Pays *
               </label>
               <div className="mt-1.5">
-                <ChampPays id="country" defaultValue="Sénégal" required className="text-sm" />
+                <ChampPays id="country" defaultValue={paysHote} required className="text-sm" />
               </div>
             </div>
             <div className="md:col-span-2">

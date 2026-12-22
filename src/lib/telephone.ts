@@ -18,7 +18,17 @@ import {
  * de plus en base n'aurait rien apporté à ceux qui le lisent.
  */
 
+/**
+ * Pays des numéros saisis sans indicatif. Celui de l'organisation est passé en
+ * paramètre (`paysParDefaut`, 22 décembre 2026) ; le Sénégal reste le repli.
+ */
 export const PAYS_PAR_DEFAUT: CountryCode = "SN";
+
+function paysConnu(code: string | undefined): CountryCode {
+  return code && (getCountries() as string[]).includes(code)
+    ? (code as CountryCode)
+    : PAYS_PAR_DEFAUT;
+}
 
 export interface Indicatif {
   pays: CountryCode;
@@ -38,21 +48,25 @@ export function listeIndicatifs(langue: string = "fr"): Indicatif[] {
  * Sépare un numéro enregistré en indicatif et numéro national.
  *
  * Un numéro saisi avant l'arrivée des indicatifs n'en porte pas : il est alors
- * rattaché au Sénégal et laissé tel quel, plutôt que réinterprété — mieux vaut
+ * rattaché au pays par défaut (celui de l'organisation) et laissé tel quel, plutôt que réinterprété — mieux vaut
  * un indicatif à corriger qu'un numéro défiguré.
  */
-export function separerTelephone(valeur: string | null | undefined): {
+export function separerTelephone(
+  valeur: string | null | undefined,
+  paysParDefaut?: string,
+): {
   pays: CountryCode;
   national: string;
 } {
+  const defaut = paysConnu(paysParDefaut);
   const propre = (valeur ?? "").trim();
   const international = propre.replace(/^00/, "+");
-  if (!international.startsWith("+")) return { pays: PAYS_PAR_DEFAUT, national: propre };
+  if (!international.startsWith("+")) return { pays: defaut, national: propre };
 
   const chiffres = international.slice(1).replace(/\D/g, "");
   const analyse = parsePhoneNumberFromString(international);
   const code = analyse?.countryCallingCode ?? indicatifLePlusLong(chiffres);
-  if (!code) return { pays: PAYS_PAR_DEFAUT, national: propre };
+  if (!code) return { pays: defaut, national: propre };
 
   // Pays : celui que reconnaît le numéro, sinon le premier qui porte cet
   // indicatif (+1 → États-Unis, que le numéro soit canadien ou américain).
@@ -68,7 +82,7 @@ export function separerTelephone(valeur: string | null | undefined): {
     reste = reste.slice(1);
   }
 
-  return { pays: pays ?? PAYS_PAR_DEFAUT, national: reste.replace(/^[\s.\-)]+/, "").trim() };
+  return { pays: pays ?? defaut, national: reste.replace(/^[\s.\-)]+/, "").trim() };
 }
 
 function indicatifLePlusLong(chiffres: string): string | undefined {
@@ -81,14 +95,14 @@ function indicatifLePlusLong(chiffres: string): string | undefined {
 }
 
 /** `+221 77 123 45 67`, ou une chaîne vide si aucun numéro n'est saisi. */
-export function joindreTelephone(pays: string, national: string): string {
+export function joindreTelephone(pays: string, national: string, paysParDefaut?: string): string {
   const numero = national.trim();
   if (!numero) return "";
   let code: string;
   try {
     code = getCountryCallingCode(pays as CountryCode);
   } catch {
-    code = getCountryCallingCode(PAYS_PAR_DEFAUT);
+    code = getCountryCallingCode(paysConnu(paysParDefaut));
   }
   // Un indicatif ressaisi par habitude dans le numéro n'est pas doublé.
   const sansIndicatif = numero.replace(new RegExp(`^(\\+|00)${code}[\\s.-]*`), "");

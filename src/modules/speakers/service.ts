@@ -2,6 +2,8 @@ import { randomBytes } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { organisationSansEchec } from "@/modules/organisation/service";
+import { paysHote } from "@/modules/organisation/logos";
 import { audit } from "@/lib/audit";
 import { fileStorage } from "@/lib/storage";
 import { detectImageType } from "@/modules/participants/photo";
@@ -662,7 +664,7 @@ export async function createParticipantFromSpeaker(
         firstName: speaker.firstName,
         lastName: nomDeFamille(speaker.lastName),
         email: speaker.email,
-        country: speaker.country ?? "Sénégal",
+        country: speaker.country ?? paysHote(await organisationSansEchec()).fr,
         jobTitle: speaker.jobTitle,
         organization: speaker.organization,
         bio: speaker.bioFr,

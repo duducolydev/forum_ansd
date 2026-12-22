@@ -2,6 +2,8 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { calculerPlaces } from "@/modules/sessions/service";
 import { EVALUATION_REPORT_COLUMNS, ligneEvaluation } from "@/modules/evaluation/export";
+import { organisationSansEchec } from "@/modules/organisation/service";
+import { paysHote } from "@/modules/organisation/logos";
 import { libellesSessions } from "@/modules/evaluation/service";
 import type { FormatRapport } from "./formats";
 
@@ -368,7 +370,7 @@ const evaluation: Rapport = {
   colonnes: EVALUATION_REPORT_COLUMNS,
   formats: ["csv"],
   async lignes(editionId) {
-    const [reponses, sessions] = await Promise.all([
+    const [reponses, sessions, organisation] = await Promise.all([
       prisma.evaluationResponse.findMany({
         where: { editionId },
         orderBy: { createdAt: "asc" },
@@ -381,9 +383,11 @@ const evaluation: Rapport = {
         },
       }),
       libellesSessions(editionId),
+      organisationSansEchec(),
     ]);
 
-    return reponses.map((reponse) => ligneEvaluation(reponse, sessions));
+    const pays = paysHote(organisation).fr;
+    return reponses.map((reponse) => ligneEvaluation(reponse, sessions, pays));
   },
 };
 

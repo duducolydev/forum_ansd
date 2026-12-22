@@ -26,6 +26,8 @@ export interface DonneesPdf {
   corps: string;
   images: unknown;
   logoDataUrl: string | null;
+  /** Nom de l'organisation, au pied du document (réglages de l'organisation). */
+  organisation?: string;
 }
 
 const BLEU_NUIT = "#082c4e";
@@ -160,7 +162,7 @@ export async function renderNewsletterPdfHtml(donnees: DonneesPdf): Promise<stri
   <main>${corps}</main>
   <footer>
     <div class="filet"></div>
-    Agence nationale de la Statistique et de la Démographie — ${echapper(donnees.edition)}
+    ${donnees.organisation ? `${echapper(donnees.organisation)} — ` : ""}${echapper(donnees.edition)}
   </footer>
 </body>
 </html>`;

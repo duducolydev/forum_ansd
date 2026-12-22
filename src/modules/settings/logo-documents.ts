@@ -61,8 +61,15 @@ async function cheminDepose(): Promise<string> {
  * @param fichierLivre fichier de `public/images` à utiliser sans logo déposé.
  */
 export async function logoDocumentDataUrl(fichierLivre: string): Promise<string | null> {
-  const chemin = await cheminDepose();
+  return logoEnDataUrl(await cheminDepose(), fichierLivre);
+}
 
+/**
+ * Un logo en `data:` URI : le fichier déposé `chemin` s'il est renseigné,
+ * sinon `fichierLivre` dans `public/images`. Partagé avec les logos de
+ * l'organisation (`modules/organisation`).
+ */
+export async function logoEnDataUrl(chemin: string, fichierLivre: string): Promise<string | null> {
   const cle = chemin ? `stockage:${chemin}` : `livre:${fichierLivre}`;
   try {
     return await lire(cle, async () =>

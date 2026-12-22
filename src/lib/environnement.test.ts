@@ -24,4 +24,13 @@ describe("estProduction", () => {
     expect(estProduction({ PUBLIC_BASE_URL: "https://monansd.sn" })).toBe(false);
     expect(estProduction({ PUBLIC_BASE_URL: "pas une adresse" })).toBe(false);
   });
+
+  it("suit DOMAINE_PRODUCTION quand une autre organisation déclare le sien", () => {
+    const env = { DOMAINE_PRODUCTION: "ins.example.org" };
+    expect(estProduction({ ...env, PUBLIC_BASE_URL: "https://forum.ins.example.org" })).toBe(true);
+    expect(estProduction({ ...env, PUBLIC_BASE_URL: "https://ins.example.org" })).toBe(true);
+    // Le domaine de l'ANSD n'est alors plus la production.
+    expect(estProduction({ ...env, PUBLIC_BASE_URL: "https://forum2026.ansd.sn" })).toBe(false);
+    expect(estProduction({ ...env, PUBLIC_BASE_URL: "https://monins.example.org" })).toBe(false);
+  });
 });

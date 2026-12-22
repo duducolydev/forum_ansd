@@ -43,4 +43,16 @@ describe("export des évaluations", () => {
 
     expect(row[19]).toBe("session:disparue");
   });
+
+  it("nomme le pays hôte des réglages de l'organisation pour la réponse A2", () => {
+    const colonne = EVALUATION_REPORT_COLUMNS.indexOf(
+      EVALUATION_REPORT_COLUMNS.find((titre) => /pays/i.test(titre)) ?? "",
+    );
+    expect(colonne).toBeGreaterThan(1);
+    expect(ligneEvaluation(reponse({ a2: "senegal" }))[colonne]).toBe("Sénégal");
+    expect(ligneEvaluation(reponse({ a2: "senegal" }), new Map(), "Mali")[colonne]).toBe("Mali");
+    expect(ligneEvaluation(reponse({ a2: "africa" }), new Map(), "Mali")[colonne]).toBe(
+      "Autre pays d’Afrique",
+    );
+  });
 });

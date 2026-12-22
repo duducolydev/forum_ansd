@@ -51,8 +51,7 @@ export function aUnLogoDepose(logo: LogoEdition): boolean {
  * logo depuis son cache.
  */
 function urlLogoDepose(logo: LogoEdition): string {
-  const empreinte = /-([0-9a-f]{6,})\.png$/i.exec(logo.chemin)?.[1];
-  return empreinte ? `${ROUTE_LOGO_EDITION}?v=${empreinte}` : ROUTE_LOGO_EDITION;
+  return urlLogo(ROUTE_LOGO_EDITION, logo.chemin);
 }
 
 /** Logo à afficher sur le site : le logo déposé, à défaut celui livré avec le code. */
@@ -82,4 +81,33 @@ export function dimensionsPng(octets: Uint8Array): { largeur: number; hauteur: n
   const largeur = vue.getUint32(16);
   const hauteur = vue.getUint32(20);
   return largeur > 0 && hauteur > 0 ? { largeur, hauteur } : null;
+}
+
+/** Poids maximal d'un logo déposé : 1 Mo, il est copié dans chaque badge. */
+export const LOGO_MAX_OCTETS = 1024 * 1024;
+
+/**
+ * Verdict sur un logo déposé : ses dimensions, ou la raison du refus.
+ *
+ * **PNG seulement** : les logos partent dans les courriels, et Outlook pour
+ * Windows n'affiche ni le WebP ni le SVG.
+ */
+export function verifierLogoPng(
+  octets: Uint8Array,
+): { largeur: number; hauteur: number } | { refus: string } {
+  if (octets.length === 0) return { refus: "Le fichier est vide." };
+  if (octets.length > LOGO_MAX_OCTETS) return { refus: "Le logo dépasse 1 Mo." };
+  const dimensions = dimensionsPng(octets);
+  return (
+    dimensions ?? {
+      refus:
+        "Le logo doit être un PNG : c'est le seul format que toutes les messageries affichent.",
+    }
+  );
+}
+
+/** URL d'un logo déposé, versionnée par l'empreinte de son nom de fichier. */
+export function urlLogo(route: string, chemin: string): string {
+  const empreinte = /-([0-9a-f]{6,})\.png$/i.exec(chemin)?.[1];
+  return empreinte ? `${route}?v=${empreinte}` : route;
 }

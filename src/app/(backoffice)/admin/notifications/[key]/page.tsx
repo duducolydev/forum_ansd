@@ -11,7 +11,7 @@ import {
   templateVariables,
 } from "@/modules/notifications/service";
 import type { PiedCourriel } from "@/modules/notifications/courriel";
-import { declenchement, EXEMPLES, variablesResolues } from "@/modules/notifications/catalogue";
+import { declenchement, exemplesPour, variablesResolues } from "@/modules/notifications/catalogue";
 import { TemplateForm } from "@/modules/notifications/components/template-form";
 
 export const dynamic = "force-dynamic";
@@ -63,7 +63,7 @@ export default async function TemplatePage({ params }: { params: Promise<{ key: 
         // Ce qui sera réellement remplacé à l'envoi : le programme s'y ajoute,
         // utilisable dans n'importe quel modèle.
         resolues={variablesResolues(template.key, declared)}
-        sampleVariables={EXEMPLES}
+        sampleVariables={exemplesPour(adresseDuSite())}
         pieds={pieds}
         baseUrl={adresseDuSite()}
       />

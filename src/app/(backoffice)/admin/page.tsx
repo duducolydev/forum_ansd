@@ -19,6 +19,8 @@ import { getAffluence, getDashboardData } from "@/modules/dashboard/service";
 import { AffluenceJournees } from "@/modules/dashboard/components/affluence-journees";
 import { joursDuForum } from "@/modules/participants/jours-forum";
 import { lireParametres } from "@/modules/settings/service";
+import { organisationPourAffichage } from "@/modules/organisation/service";
+import { paysHote } from "@/modules/organisation/logos";
 import { StatTile } from "@/modules/dashboard/components/stat-tile";
 import { BarList } from "@/modules/dashboard/components/bar-list";
 import { FunnelChart } from "@/modules/dashboard/components/funnel-chart";
@@ -45,8 +47,12 @@ export default async function AdminDashboardPage() {
   const edition = await getActiveEdition();
   const jours = joursDuForum(edition.startDate, edition.endDate, "fr");
   const { jauges } = lireParametres(edition).inscriptions;
+  const pays = paysHote(await organisationPourAffichage()).fr;
   const [{ kpis, funnel, byCountry, byCategory, byOrganization, registrationsPerDay }, affluence] =
-    await Promise.all([getDashboardData(edition.id), getAffluence(edition.id, jours, jauges)]);
+    await Promise.all([
+      getDashboardData(edition.id, pays),
+      getAffluence(edition.id, jours, jauges),
+    ]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -111,7 +117,7 @@ export default async function AdminDashboardPage() {
         <StatTile
           label="Nationaux"
           value={kpis.national}
-          hint="Inscrits résidant au Sénégal"
+          hint={`Inscrits — ${pays}`}
           icone={MapPin}
           ton="neutre"
           rang={5}
@@ -119,7 +125,7 @@ export default async function AdminDashboardPage() {
         <StatTile
           label="Internationaux"
           value={kpis.international}
-          hint="Inscrits hors Sénégal"
+          hint={`Inscrits hors ${pays}`}
           icone={Globe2}
           ton="bleu"
           rang={6}

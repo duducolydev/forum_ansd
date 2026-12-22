@@ -158,6 +158,7 @@ const ROUTES_FICHIER_DEPOSE = [
   /^\/api\/v1\/sections\/[^/]+\/image$/,
   // Logo de l'édition (22 décembre 2026) : un PNG déposé, même politique.
   /^\/api\/v1\/edition\/logo$/,
+  /^\/api\/v1\/organisation\/logo\/(principal|secondaire)$/,
   // Les contributions de type PHOTO passent par le même détecteur, qui accepte
   // le SVG : la route hérite donc de la même politique verrouillée.
   /^\/api\/v1\/contributions\/[^/]+\/fichier$/,

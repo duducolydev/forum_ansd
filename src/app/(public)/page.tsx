@@ -4,6 +4,7 @@ import { getActiveEdition, themeEdition, titreEdition } from "@/lib/edition";
 import { chargerDonnees } from "@/modules/sections/donnees";
 import { sectionsVisibles } from "@/modules/sections/service";
 import { lireParametres } from "@/modules/settings/service";
+import { organisationPourAffichage } from "@/modules/organisation/service";
 import { etatInscriptions } from "@/modules/settings/regles";
 import { SectionsComposees } from "@/modules/sections/components/sections-composees";
 import { SectionsParDefaut } from "@/modules/sections/components/sections-par-defaut";
@@ -11,12 +12,16 @@ import { FenetreAccesForum } from "@/components/home/FenetreAccesForum";
 import { compteDejaConnecte } from "@/modules/auth/participant-session";
 
 export async function generateMetadata() {
-  const [edition, locale] = await Promise.all([getActiveEdition(), getLocale()]);
+  const [edition, locale, organisation] = await Promise.all([
+    getActiveEdition(),
+    getLocale(),
+    organisationPourAffichage(),
+  ]);
   const titre = titreEdition(edition, locale);
   const theme = themeEdition(edition, locale) || undefined;
   return {
     // `absolute` : le modèle du gabarit (« %s — titre ») le répéterait.
-    title: { absolute: `${titre} — ANSD` },
+    title: { absolute: `${titre} — ${organisation.sigle}` },
     description: theme,
     openGraph: { title: titre, description: theme },
   };

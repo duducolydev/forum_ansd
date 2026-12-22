@@ -42,4 +42,12 @@ describe("indicatifs téléphoniques", () => {
     const { pays, national } = separerTelephone("+225 07 08 09 10 11");
     expect(joindreTelephone(pays, national)).toBe("+225 07 08 09 10 11");
   });
+
+  it("rattache un numéro sans indicatif au pays hôte passé en paramètre", () => {
+    expect(separerTelephone("76 00 00 00", "ML")).toEqual({ pays: "ML", national: "76 00 00 00" });
+    expect(separerTelephone(null, "CI").pays).toBe("CI");
+    // Un code inconnu retombe sur le Sénégal plutôt que de casser le champ.
+    expect(separerTelephone("77 123 45 67", "ZZ").pays).toBe("SN");
+    expect(joindreTelephone("??", "76 00 00 00", "ML")).toBe("+223 76 00 00 00");
+  });
 });

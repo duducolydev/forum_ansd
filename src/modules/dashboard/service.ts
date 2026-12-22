@@ -21,8 +21,12 @@ const REGISTERED_STATUSES: ParticipantStatus[] = [
 /** « Confirmé » = validé par le comité, badge émis ou non. */
 const CONFIRMED_STATUSES: ParticipantStatus[] = ["CONFIRMED", "BADGED", "CHECKED_IN"];
 
-/** Pays hôte : sert à distinguer participants nationaux et internationaux. */
-const HOST_COUNTRY = "Sénégal";
+/**
+ * Pays hôte par défaut, sous son nom de référence (`lib/pays.ts`) : sert à
+ * distinguer participants nationaux et internationaux. Le tableau de bord passe
+ * celui des réglages de l'organisation (22 décembre 2026).
+ */
+const PAYS_HOTE_PAR_DEFAUT = "Sénégal";
 
 export interface DashboardKpis {
   registered: number;
@@ -66,7 +70,10 @@ function sum(rows: { _count: { _all: number } }[]): number {
   return rows.reduce((total, row) => total + row._count._all, 0);
 }
 
-export async function getDashboardData(editionId: string): Promise<DashboardData> {
+export async function getDashboardData(
+  editionId: string,
+  paysHote: string = PAYS_HOTE_PAR_DEFAUT,
+): Promise<DashboardData> {
   const scope = { editionId, deletedAt: null } as const;
 
   const [
@@ -114,7 +121,7 @@ export async function getDashboardData(editionId: string): Promise<DashboardData
   const confirmed = countOf(CONFIRMED_STATUSES);
 
   const national = byCountryRow
-    .filter((row) => row.country === HOST_COUNTRY)
+    .filter((row) => row.country === paysHote)
     .reduce((total, row) => total + row._count._all, 0);
 
   // Badges effectivement produits, révocations exclues : c'est le nombre de

@@ -1,6 +1,7 @@
 import { renderHtmlToPdf } from "@/lib/pdf";
 import { LIGNES_VIERGES_DEFAUT } from "./lignes-vierges";
-import { logoAnsdDataUrl, logoForumDataUrl } from "./logos";
+import { logoForumDataUrl, logoOrganisationDataUrl } from "./logos";
+import { organisationSansEchec } from "@/modules/organisation/service";
 import type { FiltrePresence, LigneListe } from "./service";
 
 /**
@@ -49,7 +50,8 @@ export interface DonneesListe {
   lignesVides?: number;
   /**
    * Logos en `data:` URI (`modules/attendance/logos.ts`) : le Forum en haut à
-   * droite de l'en-tête, les 20 ans de l'ANSD en bas à droite du pied de page.
+   * droite de l'en-tête, le logo secondaire de l'organisation en bas à droite
+   * du pied de page.
    *
    * Optionnels, et `null` quand le fichier manque : le document se compose
    * alors sans eux. Ils sont passés en paramètre plutôt que lus ici parce que
@@ -57,7 +59,13 @@ export interface DonneesListe {
    * fichiers.
    */
   logoForumDataUrl?: string | null;
-  logoAnsdDataUrl?: string | null;
+  /** Logo secondaire de l'organisation (les 20 ans de l'ANSD par défaut). */
+  logoOrganisationDataUrl?: string | null;
+  /**
+   * Couleurs de l'organisation (22 décembre 2026) : titres et filets, puis
+   * rappels. Le bleu nuit et le bleu vif de l'ANSD à défaut.
+   */
+  couleurs?: { titres: string; accent: string };
 }
 
 /**
@@ -102,8 +110,12 @@ function synthese(donnees: DonneesListe): string {
   return `${nombre} personne(s) attendue(s) · ${presents} présente(s)`;
 }
 
-const ANSD_BLEU_NUIT = "#082c4e";
-const ANSD_BLEU_VIF = "#2f7fd1";
+const COULEURS_PAR_DEFAUT = { titres: "#082c4e", accent: "#2f7fd1" };
+
+/** Une couleur de réglage n'entre dans la feuille de style que sous la forme #rrggbb. */
+function couleurSure(valeur: string | undefined, defaut: string): string {
+  return valeur && /^#[0-9a-fA-F]{6}$/.test(valeur) ? valeur : defaut;
+}
 
 function escapeHtml(valeur: string): string {
   return valeur
@@ -224,6 +236,8 @@ export function listePresenceHtml(donnees: DonneesListe): string {
  * retouche, et c'est leur ressemblance qui fait qu'ils s'archivent ensemble.
  */
 function documentHtml(donnees: DonneesListe, colonnes: string[], lignes: string): string {
+  const titres = couleurSure(donnees.couleurs?.titres, COULEURS_PAR_DEFAUT.titres);
+  const accent = couleurSure(donnees.couleurs?.accent, COULEURS_PAR_DEFAUT.accent);
   const logoForum = donnees.logoForumDataUrl
     ? `<img class="logo-forum" src="${donnees.logoForumDataUrl}" alt="">`
     : "";
@@ -254,7 +268,7 @@ function documentHtml(donnees: DonneesListe, colonnes: string[], lignes: string)
     color: #10202f;
   }
   header {
-    border-bottom: 2px solid ${ANSD_BLEU_NUIT};
+    border-bottom: 2px solid ${titres};
     padding-bottom: 6mm;
     margin-bottom: 5mm;
     display: flex;
@@ -271,8 +285,8 @@ function documentHtml(donnees: DonneesListe, colonnes: string[], lignes: string)
   /* « min-width: 0 » : sans lui, un titre long pousserait le logo hors de la page
      au lieu de passer à la ligne. */
   .identite { min-width: 0; }
-  .edition { font-size: 8pt; letter-spacing: .08em; text-transform: uppercase; color: ${ANSD_BLEU_VIF}; }
-  h1 { margin: 2mm 0 1mm; font-size: 15pt; color: ${ANSD_BLEU_NUIT}; }
+  .edition { font-size: 8pt; letter-spacing: .08em; text-transform: uppercase; color: ${accent}; }
+  h1 { margin: 2mm 0 1mm; font-size: 15pt; color: ${titres}; }
   .meta { font-size: 9pt; color: #4e5d6b; }
   table { width: 100%; border-collapse: collapse; }
   /* Les en-têtes se répètent en haut de chaque page : une liste de 300 noms
@@ -364,7 +378,7 @@ const MARGES = { haut: "14mm", droite: "12mm", bas: "18mm", gauche: "12mm" } as 
  *   retrouve pas, et personne ne peut dire si la liasse est complète. Chromium
  *   remplit lui-même `pageNumber` et `totalPages` ;
  * - l'édition et la date d'édition, qui étaient déjà là ;
- * - le **logo des 20 ans de l'ANSD**.
+ * - le **logo secondaire de l'organisation** (les 20 ans de l'ANSD par défaut).
  *
  * Le gabarit est rendu dans un document à part, sans la feuille de style de la
  * page : tout y est en style en ligne, et le logo en `data:` URI. Les tailles
@@ -372,20 +386,32 @@ const MARGES = { haut: "14mm", droite: "12mm", bas: "18mm", gauche: "12mm" } as 
  * appliquant aucune échelle particulière — vérifié au rendu.
  */
 export function piedDePageHtml(donnees: DonneesListe): string {
-  const logoAnsd = donnees.logoAnsdDataUrl
-    ? `<img src="${donnees.logoAnsdDataUrl}" alt="" style="height:9mm;width:auto;display:block;">`
+  const logoOrganisation = donnees.logoOrganisationDataUrl
+    ? `<img src="${donnees.logoOrganisationDataUrl}" alt="" style="height:9mm;width:auto;display:block;">`
     : "<span></span>";
 
   return `<div style="width:100%;box-sizing:border-box;padding:0 ${MARGES.gauche} 2mm;font-family:'Helvetica Neue',Arial,sans-serif;font-size:7.5pt;color:#8a97a3;display:flex;align-items:flex-end;justify-content:space-between;gap:6mm;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
   <span style="white-space:nowrap;">Page <span class="pageNumber"></span> / <span class="totalPages"></span></span>
   <span style="text-align:center;">${escapeHtml(donnees.editionName)} · Document généré le ${dateLongue.format(new Date())}</span>
-  ${logoAnsd}
+  ${logoOrganisation}
 </div>`;
 }
 
 export async function renderListePresence(donnees: DonneesListe): Promise<Buffer> {
-  const [forum, ansd] = await Promise.all([logoForumDataUrl(), logoAnsdDataUrl()]);
-  const avecLogos = { ...donnees, logoForumDataUrl: forum, logoAnsdDataUrl: ansd };
+  const organisation = await organisationSansEchec();
+  const [forum, secondaire] = await Promise.all([
+    logoForumDataUrl(),
+    logoOrganisationDataUrl(organisation),
+  ]);
+  const avecLogos = {
+    ...donnees,
+    logoForumDataUrl: forum,
+    logoOrganisationDataUrl: secondaire,
+    couleurs: {
+      titres: organisation.couleurDocuments,
+      accent: organisation.couleurDocumentsAccent,
+    },
+  };
   return renderHtmlToPdf(listePresenceHtml(avecLogos), {
     format: "A4",
     marges: MARGES,
