@@ -1,6 +1,6 @@
 import { lireLangue } from "@/lib/langue";
 import { getLocale } from "next-intl/server";
-import { getActiveEdition } from "@/lib/edition";
+import { getActiveEdition, themeEdition, titreEdition } from "@/lib/edition";
 import { chargerDonnees } from "@/modules/sections/donnees";
 import { sectionsVisibles } from "@/modules/sections/service";
 import { lireParametres } from "@/modules/settings/service";
@@ -11,11 +11,14 @@ import { FenetreAccesForum } from "@/components/home/FenetreAccesForum";
 import { compteDejaConnecte } from "@/modules/auth/participant-session";
 
 export async function generateMetadata() {
-  const edition = await getActiveEdition();
+  const [edition, locale] = await Promise.all([getActiveEdition(), getLocale()]);
+  const titre = titreEdition(edition, locale);
+  const theme = themeEdition(edition, locale) || undefined;
   return {
-    title: edition.title,
-    description: edition.theme ?? undefined,
-    openGraph: { title: edition.title, description: edition.theme ?? undefined },
+    // `absolute` : le modèle du gabarit (« %s — titre ») le répéterait.
+    title: { absolute: `${titre} — ANSD` },
+    description: theme,
+    openGraph: { title: titre, description: theme },
   };
 }
 

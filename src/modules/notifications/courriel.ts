@@ -1,4 +1,5 @@
 import { selon, type Langue } from "@/lib/langue";
+import { LOGO_COURRIEL_LIVRE, type ImageLogo } from "@/modules/settings/logo";
 
 /**
  * Mise en forme des courriels du Forum (20 novembre 2026).
@@ -358,6 +359,11 @@ export interface PiedCourriel {
   edition: string;
   /** « 23–25 novembre 2026 · Hôtel King Fahd Palace, Dakar ». */
   quand: string;
+  /**
+   * Logo du Forum, chemin relatif à la racine du site (22 décembre 2026) : le
+   * logo déposé de l'édition, à défaut le PNG livré avec le code.
+   */
+  logo?: ImageLogo;
 }
 
 /**
@@ -380,6 +386,9 @@ export function gabaritCourriel(options: {
 }): string {
   const { corps, langue, baseUrl, pied } = options;
   const racine = baseUrl.replace(/\/+$/, "");
+  // 150 px de large, la hauteur suit le rapport du logo.
+  const logoForum = pied.logo ?? LOGO_COURRIEL_LIVRE;
+  const hauteurLogo = Math.max(1, Math.round((150 * logoForum.hauteur) / logoForum.largeur));
 
   const altForum = selon(langue, {
     fr: "Forum international sur les données",
@@ -433,7 +442,7 @@ ${preheader}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr>
 <td align="left" valign="middle">
-<img src="${racine}/images/logo_forum_badge.png" width="150" height="67" alt="${echapper(altForum)}" style="display:block;border:0;outline:none;width:150px;height:auto;">
+<img src="${racine}${echapper(logoForum.src)}" width="150" height="${hauteurLogo}" alt="${echapper(altForum)}" style="display:block;border:0;outline:none;width:150px;height:auto;">
 </td>
 <td align="right" valign="middle">
 <img src="${racine}/images/LOGO-ANSD-20ans-transparent.png" width="66" height="53" alt="${echapper(altAnsd)}" style="display:block;border:0;outline:none;width:66px;height:auto;">

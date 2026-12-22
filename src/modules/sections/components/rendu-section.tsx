@@ -41,6 +41,8 @@ import {
 } from "@/components/site/bouton-site";
 import { LienNousEcrire } from "@/modules/contact/components/lien-nous-ecrire";
 import { resolveLocaleValue } from "@/modules/content/service";
+import { lireParametres } from "@/modules/settings/service";
+import { logoSite } from "@/modules/settings/logo";
 import { PORTUGAIS_PAR_DEFAUT } from "../defaut";
 import type { BoutonSection } from "../catalogue";
 import { lireBooleen, lireBoutons, lireContenu, lireNombre, lireTexte } from "../schema";
@@ -341,7 +343,9 @@ export function RenduSection({ section, donnees, locale }: Props) {
                 </RevealMotion>
               </div>
 
-              {avecLogo && <AnimatedLogo variant={logo} />}
+              {avecLogo && (
+                <AnimatedLogo variant={logo} logo={logoSite(lireParametres(edition).logo)} />
+              )}
             </div>
           </div>
 

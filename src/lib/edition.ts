@@ -1,3 +1,4 @@
+import { traduire } from "./langue";
 import { prisma } from "./db";
 
 /**
@@ -11,4 +12,23 @@ export async function getActiveEdition() {
     throw new Error("Aucune édition active — vérifier la table Edition (cf. prisma/seed.ts).");
   }
   return edition;
+}
+
+/**
+ * Titre de l'édition dans la langue du visiteur, avec le repli habituel
+ * (portugais → anglais → français).
+ */
+export function titreEdition(
+  edition: { title: string; titleEn: string | null; titlePt: string | null },
+  langue: string,
+): string {
+  return traduire(langue, { fr: edition.title, en: edition.titleEn, pt: edition.titlePt });
+}
+
+/** Thème de l'édition dans la langue du visiteur ; vide s'il n'est pas renseigné. */
+export function themeEdition(
+  edition: { theme: string | null; themeEn: string | null; themePt: string | null },
+  langue: string,
+): string {
+  return traduire(langue, { fr: edition.theme, en: edition.themeEn, pt: edition.themePt });
 }

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { LOGO_SITE_LIVRE, type ImageLogo } from "@/modules/settings/logo";
 
 /**
  * Logo officiel du Forum (PLAN.md §20) : version « Dakar 2026 » à fond
@@ -11,16 +12,13 @@ import Image from "next/image";
  * `unoptimized` : l'optimiseur de Next ajouterait une dépendance d'exécution
  * (`sharp`).
  */
-export const LOGO_FORUM = {
-  src: "/images/logo-forum-2026.webp",
-  largeur: 1800,
-  hauteur: 793,
-} as const;
+export const LOGO_FORUM: ImageLogo = LOGO_SITE_LIVRE;
 
 export function LogoForum({
   alt,
   taille,
   prioritaire = false,
+  logo = LOGO_FORUM,
 }: {
   /** Vide quand le lien qui l'entoure porte déjà le nom (en-tête). */
   alt: string;
@@ -39,16 +37,21 @@ export function LogoForum({
    */
   taille: "h-11" | "h-14" | "h-16" | "entete" | "pleine-largeur";
   prioritaire?: boolean;
+  /**
+   * Logo à montrer : le logo déposé de l'édition (`logoSite` dans
+   * `settings/logo.ts`, 22 décembre 2026), à défaut celui livré avec le code.
+   */
+  logo?: ImageLogo;
 }) {
   const pleineLargeur = taille === "pleine-largeur";
 
   return (
     <span className={`inline-flex ${pleineLargeur ? "w-full" : "shrink-0"}`}>
       <Image
-        src={LOGO_FORUM.src}
+        src={logo.src}
         alt={alt}
-        width={LOGO_FORUM.largeur}
-        height={LOGO_FORUM.hauteur}
+        width={logo.largeur}
+        height={logo.hauteur}
         unoptimized
         priority={prioritaire}
         className={

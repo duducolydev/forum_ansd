@@ -11,6 +11,7 @@ import { MiniCountdown } from "@/components/home/MiniCountdown";
 import { ThemeToggle } from "./theme-toggle";
 import { LocaleSwitcher } from "./locale-switcher";
 import { LogoForum } from "./logo-forum";
+import { aUnLogoDepose, logoSite } from "@/modules/settings/logo";
 import { MobileNav } from "./mobile-nav";
 import { NavDropdown } from "./nav-dropdown";
 import { NAV_ENTRIES, isGroup, type Vedette } from "./nav-items";
@@ -52,6 +53,10 @@ export async function SiteHeader() {
   const theme = await getServerTheme();
   const langues = await languesProposees();
   const compteur = await cibleCompteur();
+  const { logo: logoEdition } = await parametresPourGabarit();
+  // L'anneau est calé sur le globe du logo livré : il n'a rien à faire sur
+  // un autre logo (22 décembre 2026).
+  const logoLivre = !aUnLogoDepose(logoEdition);
 
   const entries: ResolvedNavEntry[] = NAV_ENTRIES.map((entry) =>
     isGroup(entry)
@@ -117,12 +122,14 @@ export async function SiteHeader() {
             fichier recadré).
           */}
           <span className="relative inline-flex">
-            <LogoForum alt="" taille="entete" prioritaire />
-            <span
-              aria-hidden
-              className="anneau-globe"
-              style={{ left: "-3.6%", top: "15%", width: "40.5%", aspectRatio: "1" }}
-            />
+            <LogoForum alt="" taille="entete" prioritaire logo={logoSite(logoEdition)} />
+            {logoLivre && (
+              <span
+                aria-hidden
+                className="anneau-globe"
+                style={{ left: "-3.6%", top: "15%", width: "40.5%", aspectRatio: "1" }}
+              />
+            )}
           </span>
         </Link>
 

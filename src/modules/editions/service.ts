@@ -147,7 +147,8 @@ function jsonFacultatif(
  *
  * ## Fichiers
  *
- * Les illustrations des sections et les logos des sponsors sont dupliqués
+ * Les illustrations des sections, les logos des sponsors et le logo de
+ * l'édition sont dupliqués
  * **avant** la transaction : on ne peut pas lire un fichier à l'intérieur
  * d'une transaction sans la prolonger. Si la transaction échoue, les copies
  * sont effacées : une création ratée ne laisse rien derrière elle.
@@ -228,6 +229,13 @@ export async function creerEditionDepuis(
 
     const { identite } = valeurs;
     const parametres = parametresPourNouvelleEdition(lireParametres(source));
+    // Le logo déposé : un fichier à elle, comme les logos des sponsors.
+    if (parametres.logo.chemin) {
+      const copie = await dupliquerSiPresent(parametres.logo.chemin, fichiersCrees);
+      parametres.logo = copie
+        ? { ...parametres.logo, chemin: copie }
+        : { chemin: "", largeur: 0, hauteur: 0 };
+    }
 
     // --- Base, en une seule transaction -------------------------------------
     const id = await prisma.$transaction(
@@ -239,6 +247,8 @@ export async function creerEditionDepuis(
             titleEn: identite.titleEn?.trim() || null,
             titlePt: identite.titlePt?.trim() || null,
             theme: identite.theme?.trim() || null,
+            themeEn: identite.themeEn?.trim() || null,
+            themePt: identite.themePt?.trim() || null,
             // Minuit UTC, comme `enregistrerIdentite` : les dates du Forum
             // sont des jours, pas des instants.
             startDate: new Date(`${identite.startDate}T00:00:00.000Z`),

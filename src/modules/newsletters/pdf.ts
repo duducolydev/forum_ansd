@@ -1,6 +1,6 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { lireTexteRiche, type BlocRiche, type EnLigneRiche } from "@/lib/texte-riche";
+import { logoDocumentDataUrl } from "@/modules/settings/logo-documents";
+import { FICHIERS_LIVRES } from "@/modules/settings/logo";
 import { fileStorage } from "@/lib/storage";
 import { detectImageType } from "@/modules/participants/photo";
 import { lireImages } from "./schema";
@@ -41,23 +41,13 @@ function echapper(valeur: string): string {
 }
 
 /**
- * Logo du Forum, lu une fois et gardé en mémoire.
- *
- * Même fichier réduit que pour le badge : 82 Ko au lieu de 1,48 Mo. Un PDF de
- * newsletter n'a pas plus besoin d'un logo en 4 460 pixels qu'un badge.
+ * Logo du Forum : le logo déposé dans le BackOffice s'il y en a un
+ * (22 décembre 2026), sinon le fichier réduit que les lettres utilisaient
+ * déjà (82 Ko au lieu de 1,48 Mo : un PDF de newsletter n'a pas besoin d'un
+ * logo en 4 460 pixels).
  */
-let lectureLogo: Promise<string> | null = null;
-
-export async function logoDataUrl(): Promise<string | null> {
-  lectureLogo ??= readFile(join(process.cwd(), "public", "images", "logo_forum_badge.png")).then(
-    (octets) => `data:image/png;base64,${octets.toString("base64")}`,
-  );
-  try {
-    return await lectureLogo;
-  } catch {
-    lectureLogo = null;
-    return null;
-  }
+export function logoDataUrl(): Promise<string | null> {
+  return logoDocumentDataUrl(FICHIERS_LIVRES.newsletter);
 }
 
 /** Images du corps, converties en `data:` URI une seule fois par document. */

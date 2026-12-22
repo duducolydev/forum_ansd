@@ -43,5 +43,8 @@ export function parametresPourNouvelleEdition(source: Parametres): Parametres {
       video: null,
       messages: source.direct.messages.map((message) => ({ ...message })),
     },
+    // Le fichier est dupliqué par `creerEditionDepuis` : deux éditions ne
+    // partagent jamais un fichier.
+    logo: { ...source.logo },
   };
 }

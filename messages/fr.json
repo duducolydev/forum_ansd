@@ -59,15 +59,16 @@
   "constellation": {
     "backToTop": "Retour en haut de page",
     "ticker": {
-      "dates": "{venue}, Dakar · {dates}",
-      "registrations": "Ouverture des inscriptions : 5 octobre 2026",
+      "dates": "{venue}, {city} · {dates}",
+      "registrationsOpenOn": "Ouverture des inscriptions : {date}",
+      "registrationsOpen": "Inscriptions ouvertes",
       "translation": "Traduction simultanée FR · EN",
       "motto": "Données · Innovation · Impact"
     },
     "footer": {
       "seeYou": "Rendez-vous",
       "preposition": "à",
-      "city": "Dakar.",
+      "city": "{city}.",
       "initiative": "Une initiative de l'ANSD",
       "follow": "Suivre",
       "privacy": "Politique de confidentialité",

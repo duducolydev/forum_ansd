@@ -324,6 +324,24 @@ export const directSchema = z.object({
   secondesParMessage: z.coerce.number().int().min(4).max(60).default(9),
 });
 
+/**
+ * Logo de l'édition (22 décembre 2026).
+ *
+ * Un PNG déposé dans le BackOffice, qui remplace partout le logo du Forum
+ * livré avec le code : en-tête du site, BackOffice, accueil, badges,
+ * émargement, newsletters et courriels. Vide : les logos livrés restent en
+ * place, comme avant.
+ *
+ * Les dimensions sont lues au dépôt et gardées ici : l'en-tête du site en a
+ * besoin pour réserver la place de l'image avant son arrivée.
+ */
+export const logoSchema = z.object({
+  /** Chemin dans le stockage ; vide quand aucun logo n'a été déposé. */
+  chemin: z.string().trim().max(300).default(""),
+  largeur: z.coerce.number().int().min(0).max(20_000).default(0),
+  hauteur: z.coerce.number().int().min(0).max(20_000).default(0),
+});
+
 /*
  * Valeurs par défaut de chaque section, calculées une fois au chargement.
  * `.default({})` ne suffit pas en zod v4 : la valeur par défaut doit être
@@ -334,6 +352,7 @@ export const THEME_PAR_DEFAUT = themeSchema.parse({});
 export const PIED_DE_PAGE_PAR_DEFAUT = piedDePageSchema.parse({});
 export const LANGUES_PAR_DEFAUT = languesSchema.parse({});
 export const DIRECT_PAR_DEFAUT = directSchema.parse({});
+export const LOGO_PAR_DEFAUT = logoSchema.parse({});
 
 /**
  * Document complet. `.passthrough()` volontaire : le seed d'origine y avait posé
@@ -347,6 +366,7 @@ export const parametresSchema = z
     piedDePage: piedDePageSchema.default(PIED_DE_PAGE_PAR_DEFAUT),
     langues: languesSchema.default(LANGUES_PAR_DEFAUT),
     direct: directSchema.default(DIRECT_PAR_DEFAUT),
+    logo: logoSchema.default(LOGO_PAR_DEFAUT),
   })
   .passthrough();
 
@@ -355,6 +375,7 @@ export type ThemeEdition = z.infer<typeof themeSchema>;
 export type PiedDePage = z.infer<typeof piedDePageSchema>;
 export type Langues = z.infer<typeof languesSchema>;
 export type Direct = z.infer<typeof directSchema>;
+export type LogoEdition = z.infer<typeof logoSchema>;
 export type MessageDirect = z.infer<typeof messageDirect>;
 export type Parametres = z.infer<typeof parametresSchema>;
 
@@ -364,7 +385,10 @@ export const identiteSchema = z
     title: z.string().trim().min(3, "Le titre est requis.").max(200),
     titleEn: z.string().trim().max(200).optional().or(z.literal("")),
     titlePt: z.string().trim().max(200).optional().or(z.literal("")),
-    theme: z.string().trim().max(300).optional().or(z.literal("")),
+    // 191 : la taille des colonnes `theme*` en base.
+    theme: z.string().trim().max(191).optional().or(z.literal("")),
+    themeEn: z.string().trim().max(191).optional().or(z.literal("")),
+    themePt: z.string().trim().max(191).optional().or(z.literal("")),
     startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date de début attendue (AAAA-MM-JJ)"),
     endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date de fin attendue (AAAA-MM-JJ)"),
     venue: z.string().trim().min(2, "Le lieu est requis.").max(200),

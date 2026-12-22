@@ -74,6 +74,12 @@ export function FormulaireNouvelleEdition({ editions }: { editions: EditionRepre
         <Champ id="nouvelle-theme" label="Thème de l'édition">
           <input id="nouvelle-theme" name="theme" className={CHAMP} />
         </Champ>
+        <Champ id="nouvelle-theme-en" label="Thème en anglais">
+          <input id="nouvelle-theme-en" name="themeEn" className={CHAMP} />
+        </Champ>
+        <Champ id="nouvelle-theme-pt" label="Thème en portugais (repli EN si vide)">
+          <input id="nouvelle-theme-pt" name="themePt" className={CHAMP} />
+        </Champ>
         <Champ id="nouvelle-start" label="Premier jour">
           <input id="nouvelle-start" name="startDate" type="date" required className={CHAMP} />
         </Champ>

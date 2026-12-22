@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Mail, MapPin, Phone, Send, ShieldCheck } from "lucide-react";
+import { getActiveEdition } from "@/lib/edition";
 import { parametresPourGabarit } from "@/modules/settings/service";
 import { RESEAUX_LABELS, type Reseau } from "@/modules/settings/schema";
 import { IconeReseau } from "./icone-reseau";
@@ -22,10 +23,26 @@ import { LienNousEcrire } from "@/modules/contact/components/lien-nous-ecrire";
 
 const LIEN = "pied-lien text-[#b8c9e2] flex w-fit items-center gap-2 py-1 text-sm";
 
+/**
+ * Ville de l'édition active, pour « Rendez-vous à … » (22 décembre 2026 :
+ * elle était écrite en dur dans les traductions).
+ *
+ * Le pied de page ne doit jamais échouer, comme le gabarit qui l'entoure :
+ * sans édition lisible, le titre s'arrête à « Rendez-vous ».
+ */
+async function villeEdition(): Promise<string | null> {
+  try {
+    return (await getActiveEdition()).city.trim() || null;
+  } catch (erreur) {
+    console.error("Édition indisponible, pied de page sans ville.", erreur);
+    return null;
+  }
+}
+
 export async function SiteFooter() {
   const t = await getTranslations("nav");
   const tc = await getTranslations("constellation.footer");
-  const { piedDePage } = await parametresPourGabarit();
+  const [{ piedDePage }, ville] = await Promise.all([parametresPourGabarit(), villeEdition()]);
 
   const reseaux = piedDePage.reseaux.filter((entree) => entree.url.trim().length > 0);
 
@@ -47,8 +64,12 @@ export async function SiteFooter() {
         <div className="relative mb-12">
           <p className="pied-titre">
             {tc("seeYou")}
-            <br />
-            {tc("preposition")} <span>{tc("city")}</span>
+            {ville && (
+              <>
+                <br />
+                {tc("preposition")} <span>{tc("city", { city: ville })}</span>
+              </>
+            )}
           </p>
           <Image
             src="/images/logo-ansd-20-ans.webp"

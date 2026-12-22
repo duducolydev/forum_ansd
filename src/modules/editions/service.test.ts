@@ -24,6 +24,7 @@ let sourceId: string;
 let acteur: { userId: string };
 let logoSource: string;
 let imageSource: string;
+let logoEditionSource: string;
 
 function nouvelle(valeurs: Partial<NouvelleEdition> = {}): NouvelleEdition {
   return {
@@ -59,7 +60,9 @@ beforeAll(async () => {
   imageSource = `sections/test-editions-${suffixe}.webp`;
   await fileStorage.put(logoSource, Buffer.from("logo"));
   await fileStorage.put(imageSource, Buffer.from("image"));
-  fichiersCrees.push(logoSource, imageSource);
+  logoEditionSource = `editions/test-${suffixe}/logo-abcdef123456.png`;
+  await fileStorage.put(logoEditionSource, Buffer.from("logo-edition"));
+  fichiersCrees.push(logoSource, imageSource, logoEditionSource);
 
   const source = await prisma.edition.create({
     data: {
@@ -74,6 +77,7 @@ beforeAll(async () => {
         inscriptions: { ouvertureLe: "2026-10-05", jauges: { "2026-11-23": 900 } },
         theme: { primaire: "#123456" },
         direct: { actif: true, video: { fournisseur: "youtube", identifiant: "abc" } },
+        logo: { chemin: logoEditionSource, largeur: 1200, hauteur: 530 },
       }) as object,
     },
   });
@@ -170,11 +174,14 @@ afterAll(async () => {
   const copies = await prisma.edition.findMany({
     where: { id: { in: editionsCreees } },
     select: {
+      settings: true,
       sponsors: { select: { logoPath: true } },
       pageSections: { select: { settings: true } },
     },
   });
   for (const edition of copies) {
+    const logo = lireParametres(edition).logo.chemin;
+    if (logo) fichiersCrees.push(logo);
     for (const { logoPath } of edition.sponsors) if (logoPath) fichiersCrees.push(logoPath);
     for (const { settings } of edition.pageSections) {
       const image = (settings as Record<string, unknown>).image;
@@ -184,6 +191,7 @@ afterAll(async () => {
   await Promise.all(
     [...new Set(fichiersCrees)].map((chemin) => fileStorage.delete(chemin).catch(() => undefined)),
   );
+  await fileStorage.deleteDirectory(`editions/test-${suffixe}`).catch(() => undefined);
   // Les sponsors d'abord : leur lien au niveau n'est pas en cascade, et la
   // suppression de l'édition buterait dessus.
   await prisma.sponsor.deleteMany({ where: { editionId: { in: editionsCreees } } });
@@ -299,6 +307,15 @@ describe("création d'une édition depuis une autre (21 décembre 2026)", () => 
 
     expect((await fileStorage.get(sponsor.logoPath!)).toString()).toBe("logo");
     expect((await fileStorage.get(image)).toString()).toBe("image");
+  });
+
+  it("donne au logo de l'édition un fichier à elle", async () => {
+    const { logo } = lireParametres(
+      await prisma.edition.findUniqueOrThrow({ where: { id: copieId } }),
+    );
+    expect(logo).toMatchObject({ largeur: 1200, hauteur: 530 });
+    expect(logo.chemin).not.toBe(logoEditionSource);
+    expect((await fileStorage.get(logo.chemin)).toString()).toBe("logo-edition");
   });
 
   it("ne reprend aucune personne", async () => {

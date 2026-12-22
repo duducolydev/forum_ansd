@@ -3,25 +3,45 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
 import { headers } from "next/headers";
 import { getServerTheme } from "@/lib/theme";
+import { getActiveEdition, titreEdition } from "@/lib/edition";
+import { plageDeDates } from "@/lib/dates-edition";
+import { selon } from "@/lib/langue";
 import { parametresPourGabarit } from "@/modules/settings/service";
 import { cssDuTheme } from "@/modules/settings/theme-css";
 import { CLASSES_POLICE, inter, outfit, sora, spaceGrotesk } from "./polices";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.PUBLIC_BASE_URL ?? "http://localhost:3000"),
-  title: {
-    default: "Forum international sur les données — ANSD",
-    template: "%s — Forum international sur les données",
-  },
-  description:
-    "Portail du Forum international sur les données de l'ANSD, 23–25 novembre 2026, Dakar.",
-  openGraph: {
-    type: "website",
-    siteName: "Forum international sur les données — ANSD",
-    locale: "fr_FR",
-  },
-};
+const BASE_URL = new URL(process.env.PUBLIC_BASE_URL ?? "http://localhost:3000");
+
+/**
+ * Métadonnées du site, tirées de l'édition active (22 décembre 2026) : le
+ * titre, les dates et la ville étaient écrits en dur.
+ *
+ * « ANSD » reste écrit ici en attendant les réglages de l'organisation.
+ * Comme le gabarit, ces métadonnées ne doivent jamais faire échouer une page :
+ * sans édition lisible, le site garde un titre générique.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  try {
+    const edition = await getActiveEdition();
+    const titre = titreEdition(edition, locale);
+    const dates = plageDeDates(edition.startDate, edition.endDate, locale);
+    return {
+      metadataBase: BASE_URL,
+      title: { default: `${titre} — ANSD`, template: `%s — ${titre}` },
+      description: selon(locale, {
+        fr: `Portail du ${titre} de l'ANSD, ${dates}, ${edition.city}.`,
+        en: `Portal of the ${titre} of ANSD, ${dates}, ${edition.city}.`,
+        pt: `Portal do ${titre} da ANSD, ${dates}, ${edition.city}.`,
+      }),
+      openGraph: { type: "website", siteName: `${titre} — ANSD`, locale: "fr_FR" },
+    };
+  } catch (erreur) {
+    console.error("Édition indisponible, métadonnées génériques.", erreur);
+    return { metadataBase: BASE_URL, title: { default: "ANSD", template: "%s — ANSD" } };
+  }
+}
 
 export default async function RootLayout({
   children,

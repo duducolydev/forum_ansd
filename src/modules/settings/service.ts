@@ -1,8 +1,12 @@
+import { randomBytes } from "node:crypto";
 import type { Edition } from "@prisma/client";
 import { unstable_cache, revalidateTag } from "next/cache";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { getActiveEdition } from "@/lib/edition";
+import { fileStorage } from "@/lib/storage";
+import { detecterImageDeposee } from "@/lib/image-deposee";
+import { dimensionsPng } from "./logo";
 import { enqueueBadgeRefresh } from "@/modules/badges/jobs";
 import {
   categorieSchema,
@@ -277,6 +281,8 @@ export async function enregistrerIdentite(
       titleEn: valeurs.titleEn?.trim() || null,
       titlePt: valeurs.titlePt?.trim() || null,
       theme: valeurs.theme?.trim() || null,
+      themeEn: valeurs.themeEn?.trim() || null,
+      themePt: valeurs.themePt?.trim() || null,
       // Minuit UTC, qui est minuit à Dakar : les dates du Forum sont des jours,
       // pas des instants.
       startDate: new Date(`${valeurs.startDate}T00:00:00.000Z`),
@@ -481,3 +487,83 @@ export async function creerCategorie(
 }
 
 export { categorieSchema, identiteSchema };
+
+/**
+ * Poids maximal du logo de l'édition : 1 Mo. Il est copié dans **chaque**
+ * badge, et le logo livré pèse 94 Ko pour que 500 badges se rendent en
+ * quelques minutes. Le formulaire réduit l'image à 1 600 px avant l'envoi.
+ */
+export const LOGO_EDITION_MAX_OCTETS = 1024 * 1024;
+
+/**
+ * Dépose le logo de l'édition (22 décembre 2026).
+ *
+ * **PNG seulement**. Le logo part dans les courriels, et Outlook pour Windows
+ * n'affiche ni le WebP ni le SVG. Or c'est la messagerie de bien des
+ * administrations destinataires. Un seul fichier sert donc partout, et il
+ * doit passer partout.
+ *
+ * Le fichier précédent n'est effacé qu'**après** l'enregistrement du
+ * nouveau : dans l'autre ordre, un échec laisserait l'édition pointer vers un
+ * fichier disparu.
+ */
+export async function enregistrerLogoEdition(
+  editionId: string,
+  octets: Buffer,
+  acteur: Acteur,
+): Promise<void> {
+  if (octets.length === 0) throw new ParametreRuleError("Le fichier est vide.");
+  if (octets.length > LOGO_EDITION_MAX_OCTETS) {
+    throw new ParametreRuleError("Le logo dépasse 1 Mo.");
+  }
+  const { type } = detecterImageDeposee(octets);
+  const dimensions = type?.type === "image/png" ? dimensionsPng(octets) : null;
+  if (!dimensions) {
+    throw new ParametreRuleError(
+      "Le logo doit être un PNG : c'est le seul format que toutes les messageries affichent.",
+    );
+  }
+
+  const edition = await prisma.edition.findUniqueOrThrow({ where: { id: editionId } });
+  const parametres = lireParametres(edition);
+  const avant = parametres.logo;
+
+  const chemin = `editions/${editionId}/logo-${randomBytes(6).toString("hex")}.png`;
+  await fileStorage.put(chemin, octets, "image/png");
+
+  const logo = { chemin, ...dimensions };
+  try {
+    await enregistrer(
+      editionId,
+      { ...parametres, logo },
+      acteur,
+      "edition.logo_updated",
+      avant,
+      logo,
+    );
+  } catch (erreur) {
+    await fileStorage.delete(chemin).catch(() => undefined);
+    throw erreur;
+  }
+
+  if (avant.chemin) await fileStorage.delete(avant.chemin).catch(() => undefined);
+}
+
+/** Retire le logo déposé : les logos livrés avec le code reprennent leur place. */
+export async function retirerLogoEdition(editionId: string, acteur: Acteur): Promise<void> {
+  const edition = await prisma.edition.findUniqueOrThrow({ where: { id: editionId } });
+  const parametres = lireParametres(edition);
+  const avant = parametres.logo;
+  if (!avant.chemin) return;
+
+  const logo = { chemin: "", largeur: 0, hauteur: 0 };
+  await enregistrer(
+    editionId,
+    { ...parametres, logo },
+    acteur,
+    "edition.logo_removed",
+    avant,
+    logo,
+  );
+  await fileStorage.delete(avant.chemin).catch(() => undefined);
+}

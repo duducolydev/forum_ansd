@@ -1,5 +1,5 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { logoDocumentDataUrl } from "@/modules/settings/logo-documents";
+import { FICHIERS_LIVRES } from "@/modules/settings/logo";
 
 /**
  * Logo du Forum, en `data:` URI, pour le gabarit du badge (§33).
@@ -24,31 +24,13 @@ import { join } from "node:path";
  * La promesse est mise en cache, et non son résultat : deux badges générés en
  * parallèle au tout premier tirage partagent alors la même lecture au lieu
  * d'en lancer deux.
+ *
+ * ## Depuis le 22 décembre 2026
+ *
+ * Le logo déposé dans le BackOffice (Paramètres → Logo de l'édition)
+ * remplace ce fichier. La lecture et son cache sont dans
+ * `settings/logo-documents.ts`, partagés avec l'émargement et les newsletters.
  */
-let lecture: Promise<string> | null = null;
-
-/** Chemin du fichier, résolu depuis la racine du serveur Next (`process.cwd()`). */
-const CHEMIN = join(process.cwd(), "public", "images", "logo_forum_badge_2026.webp");
-
-export async function logoBadgeDataUrl(): Promise<string | null> {
-  lecture ??= readFile(CHEMIN).then(
-    (octets) => `data:image/webp;base64,${octets.toString("base64")}`,
-  );
-
-  try {
-    return await lecture;
-  } catch (error) {
-    /*
-     * Un badge sans logo reste un badge valable : il porte le nom, la
-     * catégorie et le QR, qui sont ce que le contrôle d'accès vérifie. Faire
-     * échouer la génération pour un fichier manquant bloquerait l'accueil le
-     * jour J, ce qui serait hors de proportion.
-     *
-     * La promesse est relâchée pour que la lecture soit retentée : sans cela,
-     * un fichier restauré entre-temps resterait ignoré jusqu'au redémarrage.
-     */
-    lecture = null;
-    console.error("[badge] logo introuvable, badge généré sans logo :", error);
-    return null;
-  }
+export function logoBadgeDataUrl(): Promise<string | null> {
+  return logoDocumentDataUrl(FICHIERS_LIVRES.badge);
 }

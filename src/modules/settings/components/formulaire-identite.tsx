@@ -13,6 +13,8 @@ export interface ValeursIdentite {
   titleEn: string;
   titlePt: string;
   theme: string;
+  themeEn: string;
+  themePt: string;
   startDate: string;
   endDate: string;
   venue: string;
@@ -57,6 +59,22 @@ export function FormulaireIdentite({ valeurs }: { valeurs: ValeursIdentite }) {
         </Champ>
         <Champ id="edition-theme" label="Thème de l'édition">
           <input id="edition-theme" name="theme" defaultValue={valeurs.theme} className={CHAMP} />
+        </Champ>
+        <Champ id="edition-theme-en" label="Thème en anglais">
+          <input
+            id="edition-theme-en"
+            name="themeEn"
+            defaultValue={valeurs.themeEn}
+            className={CHAMP}
+          />
+        </Champ>
+        <Champ id="edition-theme-pt" label="Thème en portugais (repli EN si vide)">
+          <input
+            id="edition-theme-pt"
+            name="themePt"
+            defaultValue={valeurs.themePt}
+            className={CHAMP}
+          />
         </Champ>
         <Champ id="edition-start" label="Premier jour">
           <input

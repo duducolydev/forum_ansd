@@ -59,15 +59,16 @@
   "constellation": {
     "backToTop": "Back to top",
     "ticker": {
-      "dates": "{venue}, Dakar · {dates}",
-      "registrations": "Registrations open on 5 October 2026",
+      "dates": "{venue}, {city} · {dates}",
+      "registrationsOpenOn": "Registrations open on {date}",
+      "registrationsOpen": "Registrations are open",
       "translation": "Simultaneous interpretation FR · EN",
       "motto": "Data · Innovation · Impact"
     },
     "footer": {
       "seeYou": "See you",
       "preposition": "in",
-      "city": "Dakar.",
+      "city": "{city}.",
       "initiative": "An ANSD initiative",
       "follow": "Follow",
       "privacy": "Privacy policy",

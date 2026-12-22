@@ -1,4 +1,6 @@
 import { lireLangue, traduire, type Langue } from "@/lib/langue";
+import { logoCourriel } from "@/modules/settings/logo";
+import { lireParametres } from "@/modules/settings/service";
 import type { NotificationTemplate, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { sendMail, type BoiteEnvoi } from "@/lib/mail";
@@ -49,6 +51,7 @@ export async function piedDeCourriel(editionId: string, langue: Locale): Promise
       endDate: true,
       venue: true,
       city: true,
+      settings: true,
     },
   });
 
@@ -65,6 +68,7 @@ export async function piedDeCourriel(editionId: string, langue: Locale): Promise
           pt: edition.titlePt,
         }),
         quand: `${periode(edition.startDate, edition.endDate, langue)} · ${edition.venue}, ${edition.city}`,
+        logo: logoCourriel(lireParametres(edition).logo),
       }
     : // Une édition introuvable ne doit pas empêcher un message de partir : le
       // pied se réduit, le corps reste intact.

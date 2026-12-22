@@ -4,6 +4,8 @@ import { auth } from "@/auth";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
 import { ROLE_LABELS } from "@/lib/permissions";
 import { getEtatMenu } from "@/lib/sidebar-serveur";
+import { parametresPourGabarit } from "@/modules/settings/service";
+import { logoSite } from "@/modules/settings/logo";
 
 // Le middleware redirige les visiteurs sans jeton et impose l'enrôlement 2FA.
 // Mais il ne voit que le jeton signé, pas la base : une session fermée depuis
@@ -22,6 +24,7 @@ export default async function BackofficeLayout({ children }: { children: ReactNo
   // État du menu lu côté serveur : le premier rendu est déjà replié ou déplié,
   // sans saut de mise en page à chaque navigation.
   const etatMenu = await getEtatMenu();
+  const { logo } = await parametresPourGabarit();
 
   return (
     <div className="bg-bg-2 flex min-h-screen">
@@ -30,6 +33,7 @@ export default async function BackofficeLayout({ children }: { children: ReactNo
         roleName={roleName}
         permissions={session?.user?.permissions ?? []}
         etatInitial={etatMenu}
+        logo={logoSite(logo)}
       />
       <main className="min-w-0 flex-1 p-7">{children}</main>
     </div>

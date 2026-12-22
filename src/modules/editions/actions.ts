@@ -49,6 +49,8 @@ export async function creerEditionAction(
         titleEn: texte(formData, "titleEn"),
         titlePt: texte(formData, "titlePt"),
         theme: texte(formData, "theme"),
+        themeEn: texte(formData, "themeEn"),
+        themePt: texte(formData, "themePt"),
         startDate: texte(formData, "startDate"),
         endDate: texte(formData, "endDate"),
         venue: texte(formData, "venue"),

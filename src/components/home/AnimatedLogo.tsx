@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, type CSSProperties } from "react";
 import Image from "next/image";
 import { LOGO_FORUM } from "@/components/site/logo-forum";
+import type { ImageLogo } from "@/modules/settings/logo";
 import {
   mouvementReduit,
   pointeurPrecis,
@@ -30,7 +31,14 @@ import {
  * différente (orbite −14, arc −8, globe +6, barres +18 px), par `--px` et
  * `--py` — souris seulement, jamais sous mouvement réduit.
  */
-export function AnimatedLogo({ variant = "animated" }: { variant?: "animated" | "official" }) {
+export function AnimatedLogo({
+  variant = "animated",
+  logo = LOGO_FORUM,
+}: {
+  variant?: "animated" | "official";
+  /** Logo de l'édition (`logoSite`), pour la variante « officielle ». */
+  logo?: ImageLogo;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const refMeridiens = useRef<SVGGElement>(null);
   const reduit = usePrefersReducedMotion();
@@ -108,10 +116,10 @@ export function AnimatedLogo({ variant = "animated" }: { variant?: "animated" | 
         {variant === "official" ? (
           <div className="calque calque-globe relative flex h-full items-center">
             <Image
-              src={LOGO_FORUM.src}
+              src={logo.src}
               alt=""
-              width={LOGO_FORUM.largeur}
-              height={LOGO_FORUM.hauteur}
+              width={logo.largeur}
+              height={logo.hauteur}
               unoptimized
               priority
               className="relative h-auto w-full"

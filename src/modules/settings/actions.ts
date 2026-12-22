@@ -57,6 +57,8 @@ export async function enregistrerIdentiteAction(
       titleEn: formData.get("titleEn") ?? "",
       titlePt: formData.get("titlePt") ?? "",
       theme: formData.get("theme") ?? "",
+      themeEn: formData.get("themeEn") ?? "",
+      themePt: formData.get("themePt") ?? "",
       startDate: formData.get("startDate"),
       endDate: formData.get("endDate"),
       venue: formData.get("venue"),
@@ -373,4 +375,44 @@ export async function harmoniserPaysAction(
   } catch (erreur) {
     return { erreur: messageErreur(erreur) };
   }
+}
+
+/**
+ * Logo de l'édition (22 décembre 2026). Il paraît sur tout le site, dans le
+ * BackOffice et dans les courriels : tout est rafraîchi.
+ */
+export async function televerserLogoEditionAction(
+  _etat: EtatAction,
+  formData: FormData,
+): Promise<EtatAction> {
+  try {
+    const { acteur, editionId } = await exigerParametreur();
+    const fichier = formData.get("logo");
+    if (!(fichier instanceof File) || fichier.size === 0) return { erreur: "Aucun fichier reçu." };
+    await service.enregistrerLogoEdition(
+      editionId,
+      Buffer.from(await fichier.arrayBuffer()),
+      acteur,
+    );
+  } catch (erreur) {
+    return { erreur: messageErreur(erreur) };
+  }
+
+  rafraichirToutLePublic();
+  return {
+    avis: "Logo enregistré. Les badges déjà générés gardent l'ancien : refaites-les depuis l'écran Badges.",
+  };
+}
+
+/** Appelée depuis une transition cliente, après confirmation. */
+export async function retirerLogoEditionAction(): Promise<EtatAction> {
+  try {
+    const { acteur, editionId } = await exigerParametreur();
+    await service.retirerLogoEdition(editionId, acteur);
+  } catch (erreur) {
+    return { erreur: messageErreur(erreur) };
+  }
+
+  rafraichirToutLePublic();
+  return { avis: "Logo retiré : le logo livré avec le portail est de retour." };
 }

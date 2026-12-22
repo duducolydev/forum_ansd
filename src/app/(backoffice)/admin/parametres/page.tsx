@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { can } from "@/lib/rbac";
 import { getActiveEdition } from "@/lib/edition";
-import { lireParametres } from "@/modules/settings/service";
+import { LOGO_EDITION_MAX_OCTETS, lireParametres } from "@/modules/settings/service";
+import { aUnLogoDepose, logoSite } from "@/modules/settings/logo";
+import { FormulaireLogo } from "@/modules/settings/components/formulaire-logo";
 import { joursDuForum } from "@/modules/participants/jours-forum";
 import { FormulaireIdentite } from "@/modules/settings/components/formulaire-identite";
 import { FormulaireInscriptions } from "@/modules/settings/components/formulaire-inscriptions";
@@ -76,11 +78,18 @@ export default async function ParametresPage() {
             titleEn: edition.titleEn ?? "",
             titlePt: edition.titlePt ?? "",
             theme: edition.theme ?? "",
+            themeEn: edition.themeEn ?? "",
+            themePt: edition.themePt ?? "",
             startDate: jour(edition.startDate),
             endDate: jour(edition.endDate),
             venue: edition.venue,
             city: edition.city,
           }}
+        />
+        <FormulaireLogo
+          logo={logoSite(parametres.logo)}
+          depose={aUnLogoDepose(parametres.logo)}
+          limiteOctets={LOGO_EDITION_MAX_OCTETS}
         />
         <FormulaireLangues valeurs={parametres.langues} />
         <FormulaireInscriptions

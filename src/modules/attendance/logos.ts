@@ -1,5 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { logoDocumentDataUrl } from "@/modules/settings/logo-documents";
+import { FICHIERS_LIVRES } from "@/modules/settings/logo";
 
 /**
  * Les deux logos des listes de présence, en `data:` URI (22 novembre 2026).
@@ -32,7 +34,6 @@ import { join } from "node:path";
  * taille.
  */
 const CHEMINS = {
-  forum: "logo_forum_badge_2026.webp",
   ansd: "logo-ansd-20-ans.webp",
 } as const;
 
@@ -64,9 +65,12 @@ async function logoDataUrl(fichier: string): Promise<string | null> {
   }
 }
 
-/** Logo du Forum, pour l'en-tête. */
+/**
+ * Logo du Forum, pour l'en-tête : le logo déposé dans le BackOffice s'il y en
+ * a un (22 décembre 2026), sinon le même fichier que les badges.
+ */
 export function logoForumDataUrl(): Promise<string | null> {
-  return logoDataUrl(CHEMINS.forum);
+  return logoDocumentDataUrl(FICHIERS_LIVRES.badge);
 }
 
 /** Logo des 20 ans de l'ANSD, pour le pied de page. */

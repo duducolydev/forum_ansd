@@ -9,6 +9,7 @@ import { utiliseLaCamera } from "@/lib/pages-camera";
 import { menuPour, type NavGroup } from "./nav";
 import { MenuUtilisateur } from "./menu-utilisateur";
 import { LogoForum } from "../site/logo-forum";
+import type { ImageLogo } from "@/modules/settings/logo";
 
 /**
  * Navigation du BackOffice : repliable, en rubriques dépliables.
@@ -30,11 +31,14 @@ export function AdminSidebar({
   roleName,
   permissions,
   etatInitial,
+  logo,
 }: {
   userName: string;
   roleName: string;
   permissions: readonly string[];
   etatInitial: EtatMenu;
+  /** Logo de l'édition (`logoSite`), choisi côté serveur. */
+  logo?: ImageLogo;
 }) {
   const chemin = usePathname();
   const [etat, setEtat] = useState<EtatMenu>(etatInitial);
@@ -106,7 +110,7 @@ export function AdminSidebar({
             aria-label="Forum ANSD — tableau de bord"
             className="self-center rounded-lg bg-white/95 px-3 py-2"
           >
-            <LogoForum alt="" taille="h-14" prioritaire />
+            <LogoForum alt="" taille="h-14" prioritaire logo={logo} />
           </Link>
         )}
         <button
